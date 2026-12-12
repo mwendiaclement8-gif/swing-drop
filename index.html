@@ -1,4 +1,4 @@
-!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -6,105 +6,301 @@
 <title>Swing Drop — Login</title>
 <style>
 :root{
-  --green:#008069; --green-dark:#00695f; --green-light:#25d366;
-  --text:#111b21; --muted:#667781; --line:#e9edef; --panel:#f0f2f5;
+  --bg-top:#1c0c36;
+  --bg-mid:#120826;
+  --bg-bot:#220e44;
+  --glow-violet:rgba(139, 92, 246, .28);
+  --glow-indigo:rgba(76, 29, 149, .38);
+  --field-bg:rgba(28, 15, 52, 0.72);
+  --field-focus-bg:rgba(36, 20, 66, 0.92);
+  --field-border:rgba(167, 139, 250, 0.24);
+  --field-focus-border:rgba(168, 85, 247, 0.85);
+  --btn-grad:linear-gradient(90deg, #9333ea 0%, #7c3aed 55%, #8b5cf6 100%);
+  --btn-hover:linear-gradient(90deg, #a855f7 0%, #8b5cf6 55%, #9d4edd 100%);
+  --text:#ffffff;
+  --text-soft:rgba(243, 240, 255, 0.78);
+  --muted:rgba(196, 181, 253, 0.62);
+  --link:#a855f7;
+  --err:#ff6b81;
+  --ok:#4ade80;
 }
-*{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
-html, body { height:100%; }
+
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+  -webkit-tap-highlight-color:transparent;
+}
+
+html, body{
+  min-height:100%;
+}
+
 body{
-  font-family:"Segoe UI", Helvetica, Arial, sans-serif;
-  font-size:15px; color:var(--text);
+  font-family:"Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+  font-size:15px;
+  color:var(--text);
   background:
-    radial-gradient(900px 500px at 80% 0%, rgba(37,211,102,.35), transparent 60%),
-    linear-gradient(160deg,#075e54 0%,#128c7e 55%,#25d366 140%);
+    radial-gradient(620px 420px at 50% 14%, var(--glow-violet), transparent 70%),
+    radial-gradient(540px 460px at 82% 72%, var(--glow-indigo), transparent 72%),
+    linear-gradient(175deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+  background-attachment:fixed;
   min-height:100dvh;
-  display:flex; align-items:center; justify-content:center;
-  padding:20px; overflow-y:auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:28px 22px;
 }
 
-.auth-card{
-  width:100%; max-width:420px;
-  background:#fff; border-radius:14px;
-  padding:26px 26px 22px;
-  box-shadow:0 22px 60px rgba(0,0,0,.30);
-  animation:pop .3s ease;
-}
-@keyframes pop{
-  from{ opacity:0; transform:translateY(12px) scale(.98); }
-  to  { opacity:1; transform:none; }
+.auth-screen{
+  width:100%;
+  max-width:410px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  animation:rise .28s ease-out;
 }
 
-.auth-logo{ text-align:center; margin-bottom:18px; }
-.auth-mark{
-  width:62px; height:62px; margin:0 auto 10px;
-  display:grid; place-items:center; border-radius:50%;
-  background:linear-gradient(140deg,var(--green),var(--green-light));
-  color:#fff; font-weight:800; font-size:20px; letter-spacing:.5px;
-  box-shadow:0 10px 24px rgba(0,128,105,.35);
+@keyframes rise{
+  from{ opacity:0; transform:translateY(10px); }
+  to{ opacity:1; transform:none; }
 }
-.auth-logo h1{ font-size:23px; color:var(--green); letter-spacing:-.4px; }
-.auth-logo h1 span{ color:#111b21; }
-.auth-logo p{ font-size:13px; color:var(--muted); margin-top:4px; }
 
-.tabs{ display:flex; border-bottom:1px solid var(--line); margin-bottom:18px; }
+/* ---------- Brand Mark & Heading ---------- */
+.brand-block{
+  text-align:center;
+  margin-bottom:26px;
+}
+
+.brand-mark{
+  width:76px;
+  height:76px;
+  margin:0 auto 14px;
+  display:grid;
+  place-items:center;
+  filter:drop-shadow(0 10px 24px rgba(139, 92, 246, .35));
+}
+
+.brand-title{
+  font-size:32px;
+  font-weight:700;
+  letter-spacing:-.5px;
+  line-height:1.15;
+  color:var(--text);
+}
+
+.hero-subblock{
+  text-align:center;
+  margin-bottom:24px;
+}
+
+.hero-subblock h2{
+  font-size:21px;
+  font-weight:700;
+  letter-spacing:-.2px;
+  color:var(--text);
+}
+
+.hero-subblock p{
+  margin-top:6px;
+  font-size:14px;
+  color:var(--text-soft);
+}
+
+/* Subtle mode switcher pills */
+.mode-tabs{
+  display:inline-flex;
+  gap:6px;
+  padding:4px;
+  border-radius:999px;
+  background:rgba(24, 12, 46, 0.72);
+  border:1px solid var(--field-border);
+  margin-bottom:20px;
+}
+
 .tab-btn{
-  flex:1; padding:12px 0; background:none; border:0;
-  font-family:inherit; font-size:14px; font-weight:600;
-  color:var(--muted); cursor:pointer; transition:.2s;
-}
-.tab-btn.active{ color:var(--green); box-shadow:inset 0 -2px 0 var(--green); }
-.tab-btn:focus-visible, .pw-toggle:focus-visible, .link-btn:focus-visible{
-  outline:2px solid var(--green); outline-offset:2px; border-radius:4px;
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  font-family:inherit;
+  font-size:12.5px;
+  font-weight:600;
+  padding:7px 18px;
+  border-radius:999px;
+  cursor:pointer;
+  transition:background .18s, color .18s;
 }
 
-.auth-form{ display:flex; flex-direction:column; gap:14px; }
-.auth-form label{
-  display:flex; flex-direction:column; gap:6px;
-  font-size:12px; font-weight:600; color:var(--muted); letter-spacing:.3px;
+.tab-btn.active{
+  background:rgba(139, 92, 246, 0.28);
+  color:var(--text);
 }
-.label-row{
-  display:flex; justify-content:space-between; align-items:center;
+
+.tab-btn:focus-visible,
+.pw-toggle:focus-visible,
+.link-btn:focus-visible,
+.btn:focus-visible,
+.foot-note a:focus-visible{
+  outline:2px solid #c084fc;
+  outline-offset:2px;
 }
-.link-btn{
-  background:none; border:0; padding:0;
-  font-family:inherit; font-size:12px; font-weight:600;
-  color:var(--green); cursor:pointer;
+
+/* ---------- Forms & Inputs ---------- */
+.auth-form{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
 }
-.link-btn:hover{ text-decoration:underline; }
+
+.field-group{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+
+.field-label{
+  font-size:13.5px;
+  font-weight:500;
+  color:var(--text-soft);
+}
+
+.input-box{
+  position:relative;
+  display:flex;
+  align-items:center;
+  background:var(--field-bg);
+  border:1px solid var(--field-border);
+  border-radius:14px;
+  transition:border-color .18s, background .18s, box-shadow .18s;
+}
+
+.input-box:focus-within{
+  background:var(--field-focus-bg);
+  border-color:var(--field-focus-border);
+  box-shadow:0 0 0 3px rgba(147, 51, 234, 0.18);
+}
+
+.input-icon{
+  position:absolute;
+  left:15px;
+  color:var(--muted);
+  display:grid;
+  place-items:center;
+  pointer-events:none;
+}
 
 .auth-form input{
-  padding:12px 14px; font-family:inherit; font-size:15px; color:var(--text);
-  background:var(--panel); border:1px solid transparent; border-radius:8px;
-  outline:none; transition:.18s;
+  width:100%;
+  padding:14px 16px 14px 44px;
+  font-family:inherit;
+  font-size:15px;
+  color:var(--text);
+  background:transparent;
+  border:0;
+  outline:none;
 }
-.auth-form input:focus{ background:#fff; border-color:var(--green); }
-.auth-form input:disabled{ opacity:.6; cursor:not-allowed; }
 
-/* password field with show/hide */
-.pw-wrap{ position:relative; }
-.pw-wrap input{ width:100%; padding-right:44px; }
+.auth-form input.no-icon{
+  padding-left:16px;
+}
+
+.auth-form input::placeholder{
+  color:rgba(216, 206, 250, 0.45);
+}
+
+.auth-form input:disabled{
+  opacity:.6;
+  cursor:not-allowed;
+}
+
+.pw-wrap input{
+  padding-right:46px;
+}
+
 .pw-toggle{
-  position:absolute; right:6px; top:50%; transform:translateY(-50%);
-  width:34px; height:34px; display:grid; place-items:center;
-  background:transparent; border:0; border-radius:50%;
-  color:var(--muted); cursor:pointer; transition:background .15s, color .15s;
+  position:absolute;
+  right:8px;
+  top:50%;
+  transform:translateY(-50%);
+  width:34px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  background:transparent;
+  border:0;
+  border-radius:50%;
+  color:var(--muted);
+  cursor:pointer;
+  transition:color .15s, background .15s;
 }
-.pw-toggle:hover{ background:rgba(0,0,0,.05); color:var(--green); }
 
+.pw-toggle:hover{
+  color:var(--text);
+  background:rgba(255,255,255,.06);
+}
+
+.row-right{
+  display:flex;
+  justify-content:flex-end;
+  margin-top:-6px;
+}
+
+.link-btn{
+  background:none;
+  border:0;
+  padding:2px 0;
+  font-family:inherit;
+  font-size:13px;
+  font-weight:500;
+  color:var(--link);
+  cursor:pointer;
+}
+
+.link-btn:hover{
+  color:#c084fc;
+  text-decoration:underline;
+}
+
+/* ---------- Primary Pill Button ---------- */
 .btn{
   position:relative;
-  font-family:inherit; font-size:15px; font-weight:600;
-  border:0; border-radius:8px; padding:13px 18px; cursor:pointer;
-  transition:background .18s, transform .12s, opacity .2s;
+  width:100%;
+  margin-top:8px;
+  font-family:inherit;
+  font-size:16px;
+  font-weight:700;
+  border:0;
+  border-radius:999px;
+  padding:15px 22px;
+  cursor:pointer;
+  transition:transform .12s, box-shadow .18s, opacity .2s, background .18s;
 }
-.btn:active{ transform:scale(.985); }
-.btn.primary{ background:var(--green); color:#fff; box-shadow:0 6px 16px rgba(0,128,105,.28); }
-.btn.primary:hover{ background:var(--green-dark); }
-.btn.primary:disabled{ opacity:.7; cursor:progress; }
+
+.btn:active{
+  transform:scale(.985);
+}
+
+.btn.primary{
+  color:#fff;
+  background:var(--btn-grad);
+  box-shadow:0 12px 28px rgba(124, 58, 237, .42);
+}
+
+.btn.primary:hover{
+  background:var(--btn-hover);
+  box-shadow:0 14px 32px rgba(147, 51, 234, .52);
+}
+
+.btn.primary:disabled{
+  opacity:.72;
+  cursor:progress;
+}
 
 .btn .spinner{
   display:none;
-  width:16px; height:16px;
+  width:16px;
+  height:16px;
   border:2px solid rgba(255,255,255,.35);
   border-top-color:#fff;
   border-radius:50%;
@@ -112,61 +308,155 @@ body{
   vertical-align:-3px;
   animation:spin .7s linear infinite;
 }
-.btn.loading .spinner{ display:inline-block; }
-@keyframes spin{ to{ transform:rotate(360deg); } }
 
-.msg{ min-height:18px; font-size:13px; text-align:center; line-height:1.45; }
-.msg.error{ color:#d93025; }
-.msg.ok{ color:var(--green); }
+.btn.loading .spinner{
+  display:inline-block;
+}
+
+@keyframes spin{
+  to{ transform:rotate(360deg); }
+}
+
+.msg{
+  min-height:18px;
+  font-size:13px;
+  text-align:center;
+  line-height:1.45;
+}
+
+.msg.error{ color:var(--err); }
+.msg.ok{ color:var(--ok); }
+
+/* ---------- Footer Switcher & Terms ---------- */
+.switch-footer{
+  margin-top:22px;
+  text-align:center;
+  font-size:14px;
+  color:var(--text-soft);
+}
+
+.switch-footer a{
+  display:inline-block;
+  margin-top:4px;
+  color:var(--link);
+  font-weight:700;
+  text-decoration:none;
+  border-bottom:1.5px solid var(--link);
+  padding-bottom:2px;
+}
+
+.switch-footer a:hover{
+  color:#c084fc;
+  border-bottom-color:#c084fc;
+}
 
 .foot-note{
-  margin-top:16px; text-align:center; font-size:11.5px;
-  color:var(--muted); line-height:1.5;
+  margin-top:26px;
+  text-align:center;
+  font-size:12px;
+  color:var(--muted);
+  line-height:1.5;
 }
-.foot-note a{ color:var(--green); text-decoration:none; font-weight:600; }
-.foot-note a:hover{ text-decoration:underline; }
 
-.hidden{ display:none !important; }
+.foot-note a{
+  color:rgba(216, 206, 250, 0.78);
+  text-decoration:none;
+}
 
-/* ---------- toast ---------- */
+.foot-note a:hover{
+  text-decoration:underline;
+}
+
+.hidden{
+  display:none !important;
+}
+
+/* ---------- Toast ---------- */
 .toast{
-  position:fixed; left:50%; bottom:26px; transform:translate(-50%,16px);
-  max-width:88vw; padding:11px 18px; border-radius:10px;
-  font-size:13.5px; background:#111b21; color:#fff;
-  box-shadow:0 12px 30px rgba(0,0,0,.28);
-  opacity:0; pointer-events:none; transition:.25s; z-index:999; text-align:center;
+  position:fixed;
+  left:50%;
+  bottom:24px;
+  transform:translate(-50%,16px);
+  max-width:88vw;
+  padding:11px 18px;
+  border-radius:12px;
+  font-size:13.5px;
+  background:#1d1038;
+  color:#fff;
+  border:1px solid var(--field-border);
+  box-shadow:0 12px 30px rgba(0,0,0,.4);
+  opacity:0;
+  pointer-events:none;
+  transition:.25s;
+  z-index:999;
+  text-align:center;
 }
-.toast.show{ opacity:1; transform:translate(-50%,0); }
-.toast.error{ background:#8b1a1a; }
-.toast.ok{ background:#0b4a3f; }
+
+.toast.show{
+  opacity:1;
+  transform:translate(-50%,0);
+}
+.toast.error{ background:#5c1628; }
+.toast.ok{ background:#123d2d; }
 </style>
 </head>
 <body>
 
-<main class="auth-card">
-  <div class="auth-logo">
-    <div class="auth-mark" aria-hidden="true">SD</div>
-    <h1>Swing <span>Drop</span></h1>
-    <p>Drop a message. Swing a vibe.</p>
+<main class="auth-screen">
+  <div class="brand-block">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 84 84" width="72" height="72" fill="none">
+        <defs>
+          <linearGradient id="sdGrad" x1="16" y1="12" x2="68" y2="72" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#a855f7"/>
+            <stop offset="55%" stop-color="#7c3aed"/>
+            <stop offset="100%" stop-color="#4f46e5"/>
+          </linearGradient>
+        </defs>
+        <path d="M56 16C44 16 36 22 46 28C62 38 66 56 48 66C33 74 20 63 25 47C29 35 44 33 54 39"
+              stroke="url(#sdGrad)" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h1 class="brand-title">Swing Drop</h1>
   </div>
 
-  <div class="tabs" role="tablist" aria-label="Authentication mode">
-    <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="loginForm" data-tab="login" type="button">Login</button>
+  <div class="hero-subblock" id="heroSubblock">
+    <h2 id="heroHeading">Welcome Back</h2>
+    <p id="heroSubtext">Sign in to continue to your chats</p>
+  </div>
+
+  <div class="mode-tabs" role="tablist" aria-label="Authentication mode">
+    <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="loginForm" data-tab="login" type="button">Log In</button>
     <button class="tab-btn" role="tab" aria-selected="false" aria-controls="signupForm" data-tab="signup" type="button">Sign Up</button>
   </div>
 
   <!-- ============ LOGIN ============ -->
   <form id="loginForm" class="auth-form" role="tabpanel" novalidate>
-    <label for="loginEmail">Email
-      <input type="email" id="loginEmail" required autocomplete="email"
-             placeholder="you@example.com">
-    </label>
-    <div>
-      <div class="label-row" style="margin-bottom:6px;">
-        <label for="loginPassword" style="margin:0;">Password</label>
-        <button type="button" class="link-btn" id="forgotPwBtn">Forgot password?</button>
+    <div class="field-group">
+      <label class="field-label" for="loginEmail">Email Address</label>
+      <div class="input-box">
+        <span class="input-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2"/>
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+          </svg>
+        </span>
+        <input type="email" id="loginEmail" required autocomplete="email"
+               placeholder="you@example.com">
       </div>
-      <div class="pw-wrap">
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="loginPassword">Password</label>
+      <div class="input-box pw-wrap">
+        <span class="input-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </span>
         <input type="password" id="loginPassword" required autocomplete="current-password"
                placeholder="••••••••">
         <button type="button" class="pw-toggle" data-target="loginPassword"
@@ -179,24 +469,59 @@ body{
         </button>
       </div>
     </div>
+
+    <div class="row-right">
+      <button type="button" class="link-btn" id="forgotPwBtn">Forgot Password?</button>
+    </div>
+
     <button class="btn primary" type="submit" id="loginBtn">
-      <span class="spinner" aria-hidden="true"></span><span class="label">Login</span>
+      <span class="spinner" aria-hidden="true"></span><span class="label">Log In</span>
     </button>
     <p class="msg" id="loginMsg" role="status" aria-live="polite"></p>
   </form>
 
   <!-- ============ SIGN UP ============ -->
   <form id="signupForm" class="auth-form hidden" role="tabpanel" novalidate>
-    <label for="signupUsername">Username
-      <input type="text" id="signupUsername" required minlength="3" maxlength="20"
-             pattern="[A-Za-z0-9_]+" placeholder="swingmaster" autocomplete="username">
-    </label>
-    <label for="signupEmail">Email
-      <input type="email" id="signupEmail" required autocomplete="email"
-             placeholder="you@example.com">
-    </label>
-    <label for="signupPassword">Password
-      <div class="pw-wrap">
+    <div class="field-group">
+      <label class="field-label" for="signupUsername">Username</label>
+      <div class="input-box">
+        <span class="input-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+            <circle cx="12" cy="7" r="4"/>
+          </svg>
+        </span>
+        <input type="text" id="signupUsername" required minlength="3" maxlength="20"
+               pattern="[A-Za-z0-9_]+" placeholder="swingmaster" autocomplete="username">
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="signupEmail">Email Address</label>
+      <div class="input-box">
+        <span class="input-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2"/>
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+          </svg>
+        </span>
+        <input type="email" id="signupEmail" required autocomplete="email"
+               placeholder="you@example.com">
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="signupPassword">Password</label>
+      <div class="input-box pw-wrap">
+        <span class="input-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </span>
         <input type="password" id="signupPassword" required minlength="6"
                placeholder="min 6 characters" autocomplete="new-password">
         <button type="button" class="pw-toggle" data-target="signupPassword"
@@ -208,31 +533,30 @@ body{
           </svg>
         </button>
       </div>
-    </label>
+    </div>
+
     <button class="btn primary" type="submit" id="signupBtn">
-      <span class="spinner" aria-hidden="true"></span><span class="label">Create account</span>
+      <span class="spinner" aria-hidden="true"></span><span class="label">Sign Up</span>
     </button>
     <p class="msg" id="signupMsg" role="status" aria-live="polite"></p>
   </form>
 
-  <p class="foot-note">
-    By continuing you agree to Swing Drop's terms.<br>
-    <span id="switchPromptText">Don't have an account?</span>
+  <div class="switch-footer">
+    <div id="switchPromptText">Don't have an account?</div>
     <a href="#" id="switchAuthLink" data-target-tab="signup">Sign up</a>
+  </div>
+
+  <p class="foot-note">
+    By continuing you agree to our <a href="#terms">Terms</a> · <a href="#privacy">Privacy Policy</a>
   </p>
 </main>
 
-<!-- ============================================================= -->
-<!-- SUPABASE SDK                                                  -->
-<!-- ============================================================= -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script>
 const SUPABASE_URL      = "https://axgjgkqzdnjsoludttwn.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_wg8Y3vj7-UL2XjNCcA9FJQ_luCC8w9Q";
 const DASHBOARD_PAGE    = "dashboard.html";
 
-/* Use `sb` so we don't collide with `window.supabase` from the CDN script */
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const $  = (s) => document.querySelector(s);
@@ -243,9 +567,6 @@ const signupForm = $("#signupForm");
 const loginBtn   = $("#loginBtn");
 const signupBtn  = $("#signupBtn");
 
-/* ------------------------------------------------------------------ */
-/* Toast helper                                                        */
-/* ------------------------------------------------------------------ */
 let _toastTimer;
 function toast(text, type = "error"){
   let el = document.getElementById("toast");
@@ -262,9 +583,6 @@ function toast(text, type = "error"){
   _toastTimer = setTimeout(() => el.classList.remove("show"), 3600);
 }
 
-/* ------------------------------------------------------------------ */
-/* Button loading state                                                 */
-/* ------------------------------------------------------------------ */
 function setLoading(btn, loading, label){
   btn.disabled = loading;
   btn.classList.toggle("loading", loading);
@@ -272,9 +590,6 @@ function setLoading(btn, loading, label){
   if (span && label) span.textContent = label;
 }
 
-/* ------------------------------------------------------------------ */
-/* Friendly error messages                                              */
-/* ------------------------------------------------------------------ */
 function prettyError(err){
   const m = String(err?.message || err || "").toLowerCase();
   if (m.includes("invalid login credentials")) return "Wrong email or password.";
@@ -295,9 +610,6 @@ function prettyError(err){
   return err?.message || "Something went wrong. Please try again.";
 }
 
-/* =====================================================================
-   IF ALREADY LOGGED IN -> GO STRAIGHT TO DASHBOARD
-   ===================================================================== */
 (async function checkExistingSession(){
   try {
     const { data: { session } } = await sb.auth.getSession();
@@ -309,9 +621,6 @@ function prettyError(err){
   }
 })();
 
-/* =====================================================================
-   TABS & FOOTER SWITCHER
-   ===================================================================== */
 $$(".tab-btn").forEach(btn => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
@@ -333,7 +642,11 @@ function switchTab(tab, { clearMessages = true, focusInput = true } = {}){
   loginForm.classList.toggle("hidden", !isLogin);
   signupForm.classList.toggle("hidden", isLogin);
 
-  /* Update footer prompt dynamically */
+  $("#heroHeading").textContent = isLogin ? "Welcome Back" : "Create Account";
+  $("#heroSubtext").textContent = isLogin
+    ? "Sign in to continue to your chats"
+    : "Join Swing Drop to start chatting";
+
   const promptText = $("#switchPromptText");
   const switchLink = $("#switchAuthLink");
   if (isLogin){
@@ -358,24 +671,18 @@ function switchTab(tab, { clearMessages = true, focusInput = true } = {}){
   }
 }
 
-/* =====================================================================
-   PASSWORD SHOW / HIDE
-   ===================================================================== */
 $$(".pw-toggle").forEach(btn => {
   btn.addEventListener("click", () => {
     const input = document.getElementById(btn.dataset.target);
     if (!input) return;
     const show = input.type === "password";
     input.type = show ? "text" : "password";
-    btn.style.color = show ? "var(--green)" : "";
+    btn.style.color = show ? "#c084fc" : "";
     btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
     btn.setAttribute("aria-pressed", String(show));
   });
 });
 
-/* =====================================================================
-   ENSURE PROFILE ROW EXISTS
-   ===================================================================== */
 async function ensureProfile(user){
   if (!user) return;
   const { data: existing } = await sb
@@ -394,7 +701,6 @@ async function ensureProfile(user){
     .from("profiles")
     .insert({ id: user.id, username: baseName });
 
-  /* Retry once with random suffix if username collided */
   if (error && String(error.message).includes("duplicate")) {
     await sb
       .from("profiles")
@@ -402,15 +708,12 @@ async function ensureProfile(user){
   }
 }
 
-/* =====================================================================
-   FORGOT PASSWORD
-   ===================================================================== */
 $("#forgotPwBtn").addEventListener("click", async () => {
   const msgEl = $("#loginMsg");
   const email = $("#loginEmail").value.trim();
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-    msgEl.textContent = "Enter your email address above first, then click Forgot password.";
+    msgEl.textContent = "Enter your email address above first, then click Forgot Password.";
     msgEl.className = "msg error";
     $("#loginEmail").focus();
     return;
@@ -433,9 +736,6 @@ $("#forgotPwBtn").addEventListener("click", async () => {
   msgEl.className = "msg ok";
 });
 
-/* =====================================================================
-   LOGIN
-   ===================================================================== */
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const msgEl = $("#loginMsg");
@@ -456,7 +756,7 @@ loginForm.addEventListener("submit", async (e) => {
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
 
     if (error){
-      setLoading(loginBtn, false, "Login");
+      setLoading(loginBtn, false, "Log In");
       msgEl.textContent = prettyError(error);
       msgEl.className = "msg error";
       $("#loginPassword").value = "";
@@ -465,18 +765,15 @@ loginForm.addEventListener("submit", async (e) => {
     }
 
     await ensureProfile(data.user);
-    setLoading(loginBtn, false, "Login");
+    setLoading(loginBtn, false, "Log In");
     window.location.replace(DASHBOARD_PAGE);
   } catch (err) {
-    setLoading(loginBtn, false, "Login");
+    setLoading(loginBtn, false, "Log In");
     msgEl.textContent = prettyError(err);
     msgEl.className = "msg error";
   }
 });
 
-/* =====================================================================
-   SIGN UP
-   ===================================================================== */
 signupForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const msgEl = $("#signupMsg");
@@ -521,15 +818,14 @@ signupForm.addEventListener("submit", async (e) => {
     });
 
     if (error){
-      setLoading(signupBtn, false, "Create account");
+      setLoading(signupBtn, false, "Sign Up");
       msgEl.textContent = prettyError(error);
       msgEl.className = "msg error";
       return;
     }
 
-    /* Email confirmation ON -> switch to login and show confirmation notice there */
     if (!data.session){
-      setLoading(signupBtn, false, "Create account");
+      setLoading(signupBtn, false, "Sign Up");
       signupForm.reset();
       switchTab("login", { clearMessages: true, focusInput: false });
       $("#loginEmail").value = email;
@@ -543,20 +839,16 @@ signupForm.addEventListener("submit", async (e) => {
       return;
     }
 
-    /* Email confirmation OFF -> logged in immediately */
     await ensureProfile(data.user);
-    setLoading(signupBtn, false, "Create account");
+    setLoading(signupBtn, false, "Sign Up");
     window.location.replace(DASHBOARD_PAGE);
   } catch (err) {
-    setLoading(signupBtn, false, "Create account");
+    setLoading(signupBtn, false, "Sign Up");
     msgEl.textContent = prettyError(err);
     msgEl.className = "msg error";
   }
 });
 
-/* =====================================================================
-   UTIL & AUTH LISTENER
-   ===================================================================== */
 function escapeHtml(str){
   return String(str ?? "")
     .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
