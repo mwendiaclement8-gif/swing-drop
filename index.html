@@ -1,0 +1,573 @@
+!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Swing Drop — Login</title>
+<style>
+:root{
+  --green:#008069; --green-dark:#00695f; --green-light:#25d366;
+  --text:#111b21; --muted:#667781; --line:#e9edef; --panel:#f0f2f5;
+}
+*{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+html, body { height:100%; }
+body{
+  font-family:"Segoe UI", Helvetica, Arial, sans-serif;
+  font-size:15px; color:var(--text);
+  background:
+    radial-gradient(900px 500px at 80% 0%, rgba(37,211,102,.35), transparent 60%),
+    linear-gradient(160deg,#075e54 0%,#128c7e 55%,#25d366 140%);
+  min-height:100dvh;
+  display:flex; align-items:center; justify-content:center;
+  padding:20px; overflow-y:auto;
+}
+
+.auth-card{
+  width:100%; max-width:420px;
+  background:#fff; border-radius:14px;
+  padding:26px 26px 22px;
+  box-shadow:0 22px 60px rgba(0,0,0,.30);
+  animation:pop .3s ease;
+}
+@keyframes pop{
+  from{ opacity:0; transform:translateY(12px) scale(.98); }
+  to  { opacity:1; transform:none; }
+}
+
+.auth-logo{ text-align:center; margin-bottom:18px; }
+.auth-mark{
+  width:62px; height:62px; margin:0 auto 10px;
+  display:grid; place-items:center; border-radius:50%;
+  background:linear-gradient(140deg,var(--green),var(--green-light));
+  color:#fff; font-weight:800; font-size:20px; letter-spacing:.5px;
+  box-shadow:0 10px 24px rgba(0,128,105,.35);
+}
+.auth-logo h1{ font-size:23px; color:var(--green); letter-spacing:-.4px; }
+.auth-logo h1 span{ color:#111b21; }
+.auth-logo p{ font-size:13px; color:var(--muted); margin-top:4px; }
+
+.tabs{ display:flex; border-bottom:1px solid var(--line); margin-bottom:18px; }
+.tab-btn{
+  flex:1; padding:12px 0; background:none; border:0;
+  font-family:inherit; font-size:14px; font-weight:600;
+  color:var(--muted); cursor:pointer; transition:.2s;
+}
+.tab-btn.active{ color:var(--green); box-shadow:inset 0 -2px 0 var(--green); }
+.tab-btn:focus-visible, .pw-toggle:focus-visible, .link-btn:focus-visible{
+  outline:2px solid var(--green); outline-offset:2px; border-radius:4px;
+}
+
+.auth-form{ display:flex; flex-direction:column; gap:14px; }
+.auth-form label{
+  display:flex; flex-direction:column; gap:6px;
+  font-size:12px; font-weight:600; color:var(--muted); letter-spacing:.3px;
+}
+.label-row{
+  display:flex; justify-content:space-between; align-items:center;
+}
+.link-btn{
+  background:none; border:0; padding:0;
+  font-family:inherit; font-size:12px; font-weight:600;
+  color:var(--green); cursor:pointer;
+}
+.link-btn:hover{ text-decoration:underline; }
+
+.auth-form input{
+  padding:12px 14px; font-family:inherit; font-size:15px; color:var(--text);
+  background:var(--panel); border:1px solid transparent; border-radius:8px;
+  outline:none; transition:.18s;
+}
+.auth-form input:focus{ background:#fff; border-color:var(--green); }
+.auth-form input:disabled{ opacity:.6; cursor:not-allowed; }
+
+/* password field with show/hide */
+.pw-wrap{ position:relative; }
+.pw-wrap input{ width:100%; padding-right:44px; }
+.pw-toggle{
+  position:absolute; right:6px; top:50%; transform:translateY(-50%);
+  width:34px; height:34px; display:grid; place-items:center;
+  background:transparent; border:0; border-radius:50%;
+  color:var(--muted); cursor:pointer; transition:background .15s, color .15s;
+}
+.pw-toggle:hover{ background:rgba(0,0,0,.05); color:var(--green); }
+
+.btn{
+  position:relative;
+  font-family:inherit; font-size:15px; font-weight:600;
+  border:0; border-radius:8px; padding:13px 18px; cursor:pointer;
+  transition:background .18s, transform .12s, opacity .2s;
+}
+.btn:active{ transform:scale(.985); }
+.btn.primary{ background:var(--green); color:#fff; box-shadow:0 6px 16px rgba(0,128,105,.28); }
+.btn.primary:hover{ background:var(--green-dark); }
+.btn.primary:disabled{ opacity:.7; cursor:progress; }
+
+.btn .spinner{
+  display:none;
+  width:16px; height:16px;
+  border:2px solid rgba(255,255,255,.35);
+  border-top-color:#fff;
+  border-radius:50%;
+  margin-right:8px;
+  vertical-align:-3px;
+  animation:spin .7s linear infinite;
+}
+.btn.loading .spinner{ display:inline-block; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+
+.msg{ min-height:18px; font-size:13px; text-align:center; line-height:1.45; }
+.msg.error{ color:#d93025; }
+.msg.ok{ color:var(--green); }
+
+.foot-note{
+  margin-top:16px; text-align:center; font-size:11.5px;
+  color:var(--muted); line-height:1.5;
+}
+.foot-note a{ color:var(--green); text-decoration:none; font-weight:600; }
+.foot-note a:hover{ text-decoration:underline; }
+
+.hidden{ display:none !important; }
+
+/* ---------- toast ---------- */
+.toast{
+  position:fixed; left:50%; bottom:26px; transform:translate(-50%,16px);
+  max-width:88vw; padding:11px 18px; border-radius:10px;
+  font-size:13.5px; background:#111b21; color:#fff;
+  box-shadow:0 12px 30px rgba(0,0,0,.28);
+  opacity:0; pointer-events:none; transition:.25s; z-index:999; text-align:center;
+}
+.toast.show{ opacity:1; transform:translate(-50%,0); }
+.toast.error{ background:#8b1a1a; }
+.toast.ok{ background:#0b4a3f; }
+</style>
+</head>
+<body>
+
+<main class="auth-card">
+  <div class="auth-logo">
+    <div class="auth-mark" aria-hidden="true">SD</div>
+    <h1>Swing <span>Drop</span></h1>
+    <p>Drop a message. Swing a vibe.</p>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Authentication mode">
+    <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="loginForm" data-tab="login" type="button">Login</button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="signupForm" data-tab="signup" type="button">Sign Up</button>
+  </div>
+
+  <!-- ============ LOGIN ============ -->
+  <form id="loginForm" class="auth-form" role="tabpanel" novalidate>
+    <label for="loginEmail">Email
+      <input type="email" id="loginEmail" required autocomplete="email"
+             placeholder="you@example.com">
+    </label>
+    <div>
+      <div class="label-row" style="margin-bottom:6px;">
+        <label for="loginPassword" style="margin:0;">Password</label>
+        <button type="button" class="link-btn" id="forgotPwBtn">Forgot password?</button>
+      </div>
+      <div class="pw-wrap">
+        <input type="password" id="loginPassword" required autocomplete="current-password"
+               placeholder="••••••••">
+        <button type="button" class="pw-toggle" data-target="loginPassword"
+                aria-label="Show password" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <button class="btn primary" type="submit" id="loginBtn">
+      <span class="spinner" aria-hidden="true"></span><span class="label">Login</span>
+    </button>
+    <p class="msg" id="loginMsg" role="status" aria-live="polite"></p>
+  </form>
+
+  <!-- ============ SIGN UP ============ -->
+  <form id="signupForm" class="auth-form hidden" role="tabpanel" novalidate>
+    <label for="signupUsername">Username
+      <input type="text" id="signupUsername" required minlength="3" maxlength="20"
+             pattern="[A-Za-z0-9_]+" placeholder="swingmaster" autocomplete="username">
+    </label>
+    <label for="signupEmail">Email
+      <input type="email" id="signupEmail" required autocomplete="email"
+             placeholder="you@example.com">
+    </label>
+    <label for="signupPassword">Password
+      <div class="pw-wrap">
+        <input type="password" id="signupPassword" required minlength="6"
+               placeholder="min 6 characters" autocomplete="new-password">
+        <button type="button" class="pw-toggle" data-target="signupPassword"
+                aria-label="Show password" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
+    </label>
+    <button class="btn primary" type="submit" id="signupBtn">
+      <span class="spinner" aria-hidden="true"></span><span class="label">Create account</span>
+    </button>
+    <p class="msg" id="signupMsg" role="status" aria-live="polite"></p>
+  </form>
+
+  <p class="foot-note">
+    By continuing you agree to Swing Drop's terms.<br>
+    <span id="switchPromptText">Don't have an account?</span>
+    <a href="#" id="switchAuthLink" data-target-tab="signup">Sign up</a>
+  </p>
+</main>
+
+<!-- ============================================================= -->
+<!-- SUPABASE SDK                                                  -->
+<!-- ============================================================= -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL      = "https://axgjgkqzdnjsoludttwn.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_wg8Y3vj7-UL2XjNCcA9FJQ_luCC8w9Q";
+const DASHBOARD_PAGE    = "dashboard.html";
+
+/* Use `sb` so we don't collide with `window.supabase` from the CDN script */
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const $  = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+
+const loginForm  = $("#loginForm");
+const signupForm = $("#signupForm");
+const loginBtn   = $("#loginBtn");
+const signupBtn  = $("#signupBtn");
+
+/* ------------------------------------------------------------------ */
+/* Toast helper                                                        */
+/* ------------------------------------------------------------------ */
+let _toastTimer;
+function toast(text, type = "error"){
+  let el = document.getElementById("toast");
+  if (!el){
+    el = document.createElement("div");
+    el.id = "toast";
+    el.className = "toast";
+    el.setAttribute("role", "alert");
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.className = "toast " + type + " show";
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove("show"), 3600);
+}
+
+/* ------------------------------------------------------------------ */
+/* Button loading state                                                 */
+/* ------------------------------------------------------------------ */
+function setLoading(btn, loading, label){
+  btn.disabled = loading;
+  btn.classList.toggle("loading", loading);
+  const span = btn.querySelector(".label");
+  if (span && label) span.textContent = label;
+}
+
+/* ------------------------------------------------------------------ */
+/* Friendly error messages                                              */
+/* ------------------------------------------------------------------ */
+function prettyError(err){
+  const m = String(err?.message || err || "").toLowerCase();
+  if (m.includes("invalid login credentials")) return "Wrong email or password.";
+  if (m.includes("email not confirmed"))
+    return "Please confirm your email — check your inbox, then log in.";
+  if (m.includes("user already registered"))
+    return "An account with this email already exists. Try logging in.";
+  if (m.includes("password should be at least"))
+    return "Password must be at least 6 characters.";
+  if (m.includes("unable to validate email"))
+    return "Please enter a valid email address.";
+  if (m.includes("rate limit"))
+    return "Too many attempts. Please wait a moment and try again.";
+  if (m.includes("duplicate key value") || m.includes("profiles_username_key"))
+    return "That username is already taken. Try another.";
+  if (m.includes("failed to fetch") || m.includes("networkerror"))
+    return "Network error. Check your internet connection and try again.";
+  return err?.message || "Something went wrong. Please try again.";
+}
+
+/* =====================================================================
+   IF ALREADY LOGGED IN -> GO STRAIGHT TO DASHBOARD
+   ===================================================================== */
+(async function checkExistingSession(){
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session?.user) {
+      window.location.replace(DASHBOARD_PAGE);
+    }
+  } catch (e) {
+    /* Show login form */
+  }
+})();
+
+/* =====================================================================
+   TABS & FOOTER SWITCHER
+   ===================================================================== */
+$$(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
+$("#switchAuthLink").addEventListener("click", (e) => {
+  e.preventDefault();
+  switchTab(e.currentTarget.dataset.targetTab);
+});
+
+function switchTab(tab, { clearMessages = true, focusInput = true } = {}){
+  const isLogin = tab === "login";
+
+  $$(".tab-btn").forEach(b => {
+    const active = b.dataset.tab === tab;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-selected", String(active));
+  });
+
+  loginForm.classList.toggle("hidden", !isLogin);
+  signupForm.classList.toggle("hidden", isLogin);
+
+  /* Update footer prompt dynamically */
+  const promptText = $("#switchPromptText");
+  const switchLink = $("#switchAuthLink");
+  if (isLogin){
+    promptText.textContent = "Don't have an account?";
+    switchLink.textContent = "Sign up";
+    switchLink.dataset.targetTab = "signup";
+  } else {
+    promptText.textContent = "Already have an account?";
+    switchLink.textContent = "Log in";
+    switchLink.dataset.targetTab = "login";
+  }
+
+  if (clearMessages){
+    $("#loginMsg").textContent = "";
+    $("#loginMsg").className = "msg";
+    $("#signupMsg").textContent = "";
+    $("#signupMsg").className = "msg";
+  }
+
+  if (focusInput){
+    (isLogin ? $("#loginEmail") : $("#signupUsername")).focus();
+  }
+}
+
+/* =====================================================================
+   PASSWORD SHOW / HIDE
+   ===================================================================== */
+$$(".pw-toggle").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const input = document.getElementById(btn.dataset.target);
+    if (!input) return;
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    btn.style.color = show ? "var(--green)" : "";
+    btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    btn.setAttribute("aria-pressed", String(show));
+  });
+});
+
+/* =====================================================================
+   ENSURE PROFILE ROW EXISTS
+   ===================================================================== */
+async function ensureProfile(user){
+  if (!user) return;
+  const { data: existing } = await sb
+    .from("profiles")
+    .select("id")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (existing) return;
+
+  const baseName = (user.user_metadata?.username || (user.email || "user").split("@")[0])
+    .replace(/[^A-Za-z0-9_]/g, "")
+    .slice(0, 16) || "user";
+
+  const { error } = await sb
+    .from("profiles")
+    .insert({ id: user.id, username: baseName });
+
+  /* Retry once with random suffix if username collided */
+  if (error && String(error.message).includes("duplicate")) {
+    await sb
+      .from("profiles")
+      .insert({ id: user.id, username: baseName + Math.floor(100 + Math.random() * 900) });
+  }
+}
+
+/* =====================================================================
+   FORGOT PASSWORD
+   ===================================================================== */
+$("#forgotPwBtn").addEventListener("click", async () => {
+  const msgEl = $("#loginMsg");
+  const email = $("#loginEmail").value.trim();
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    msgEl.textContent = "Enter your email address above first, then click Forgot password.";
+    msgEl.className = "msg error";
+    $("#loginEmail").focus();
+    return;
+  }
+
+  msgEl.textContent = "Sending reset link…";
+  msgEl.className = "msg";
+
+  const { error } = await sb.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.href,
+  });
+
+  if (error){
+    msgEl.textContent = prettyError(error);
+    msgEl.className = "msg error";
+    return;
+  }
+
+  msgEl.textContent = "Password reset link sent! Check your email inbox.";
+  msgEl.className = "msg ok";
+});
+
+/* =====================================================================
+   LOGIN
+   ===================================================================== */
+loginForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msgEl = $("#loginMsg");
+  msgEl.textContent = ""; msgEl.className = "msg";
+
+  const email    = $("#loginEmail").value.trim();
+  const password = $("#loginPassword").value;
+
+  if (!email || !password){
+    msgEl.textContent = "Please enter both your email and password.";
+    msgEl.className = "msg error";
+    return;
+  }
+
+  setLoading(loginBtn, true, "Logging in…");
+
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+
+    if (error){
+      setLoading(loginBtn, false, "Login");
+      msgEl.textContent = prettyError(error);
+      msgEl.className = "msg error";
+      $("#loginPassword").value = "";
+      $("#loginPassword").focus();
+      return;
+    }
+
+    await ensureProfile(data.user);
+    setLoading(loginBtn, false, "Login");
+    window.location.replace(DASHBOARD_PAGE);
+  } catch (err) {
+    setLoading(loginBtn, false, "Login");
+    msgEl.textContent = prettyError(err);
+    msgEl.className = "msg error";
+  }
+});
+
+/* =====================================================================
+   SIGN UP
+   ===================================================================== */
+signupForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msgEl = $("#signupMsg");
+  msgEl.textContent = ""; msgEl.className = "msg";
+
+  const username = $("#signupUsername").value.trim();
+  const email    = $("#signupEmail").value.trim();
+  const password = $("#signupPassword").value;
+
+  if (username.length < 3){
+    msgEl.textContent = "Username must be at least 3 characters.";
+    msgEl.className = "msg error";
+    $("#signupUsername").focus();
+    return;
+  }
+  if (!/^[A-Za-z0-9_]+$/.test(username)){
+    msgEl.textContent = "Username can only contain letters, numbers and underscores.";
+    msgEl.className = "msg error";
+    $("#signupUsername").focus();
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    msgEl.textContent = "Please enter a valid email address.";
+    msgEl.className = "msg error";
+    $("#signupEmail").focus();
+    return;
+  }
+  if (password.length < 6){
+    msgEl.textContent = "Password must be at least 6 characters.";
+    msgEl.className = "msg error";
+    $("#signupPassword").focus();
+    return;
+  }
+
+  setLoading(signupBtn, true, "Creating account…");
+
+  try {
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password,
+      options: { data: { username } },
+    });
+
+    if (error){
+      setLoading(signupBtn, false, "Create account");
+      msgEl.textContent = prettyError(error);
+      msgEl.className = "msg error";
+      return;
+    }
+
+    /* Email confirmation ON -> switch to login and show confirmation notice there */
+    if (!data.session){
+      setLoading(signupBtn, false, "Create account");
+      signupForm.reset();
+      switchTab("login", { clearMessages: true, focusInput: false });
+      $("#loginEmail").value = email;
+      const loginMsg = $("#loginMsg");
+      loginMsg.innerHTML =
+        "Account created! Check <strong>" +
+        escapeHtml(email) +
+        "</strong> to confirm your email, then log in.";
+      loginMsg.className = "msg ok";
+      $("#loginPassword").focus();
+      return;
+    }
+
+    /* Email confirmation OFF -> logged in immediately */
+    await ensureProfile(data.user);
+    setLoading(signupBtn, false, "Create account");
+    window.location.replace(DASHBOARD_PAGE);
+  } catch (err) {
+    setLoading(signupBtn, false, "Create account");
+    msgEl.textContent = prettyError(err);
+    msgEl.className = "msg error";
+  }
+});
+
+/* =====================================================================
+   UTIL & AUTH LISTENER
+   ===================================================================== */
+function escapeHtml(str){
+  return String(str ?? "")
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#039;");
+}
+
+sb.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_IN" && session?.user){
+    window.location.replace(DASHBOARD_PAGE);
+  }
+});
+</script>
+</body>
+</html>
