@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <title>Swing Drop — Chats</title>
@@ -7,635 +7,941 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
-  --accent:#FFC400;
-  --accent-hover:#ffd23f;
-  --accent-text:#111b21;
-  --green:#00a884;
-  --radius:18px;
-  --transition:0.25s cubic-bezier(.22,1,.36,1);
+  --indigo:#280b70;
+  --purple:#6d28d9;
+  --purple-soft:#ede9fe;
+  --purple-pill:#7c5dfa;
+  --blue-msg:#0a7cff;
+  --online:#22c55e;
+  --danger:#dc2626;
+  --transition:0.22s ease;
 }
 
-/* ================= DARK THEME (DEFAULT) ================= */
+/* ================= LIGHT THEME (MATCHING REFERENCE) ================= */
+html[data-theme="light"]{
+  --bg-outer:#e8ebf2;
+  --app-bg:#ffffff;
+  --surface:#f8f9fc;
+  --search-bg:#eef0f6;
+  --row-active:#f3efff;
+  --border:#e6e8f0;
+  --text:#111827;
+  --muted:#6b7280;
+  --heading:#280b70;
+  --bubble-in:#efefef;
+  --bubble-in-text:#111827;
+  --bubble-out:#0a7cff;
+  --bubble-out-text:#ffffff;
+  --nav-bg:#ffffff;
+  --shadow:0 20px 50px rgba(17, 24, 39, 0.12);
+}
+
+/* ================= DARK THEME ================= */
 html[data-theme="dark"]{
-  --bg-base:#090d16;
-  --bg-grad:
-    radial-gradient(900px 520px at 12% 8%, rgba(255,196,0,.18), transparent 60%),
-    radial-gradient(800px 540px at 88% 18%, rgba(0,168,132,.22), transparent 62%),
-    radial-gradient(700px 500px at 50% 95%, rgba(99,102,241,.18), transparent 60%),
-    linear-gradient(145deg, #070b12 0%, #0f172a 52%, #09131d 100%);
-  --surface:rgba(17, 24, 39, 0.78);
-  --surface-solid:#111827;
-  --surface-hover:rgba(255, 196, 0, 0.12);
-  --card-border:rgba(255, 255, 255, 0.10);
+  --bg-outer:#090812;
+  --app-bg:#12101f;
+  --surface:#1a172b;
+  --search-bg:#211d36;
+  --row-active:rgba(124, 93, 250, 0.18);
+  --border:rgba(255, 255, 255, 0.09);
   --text:#f3f4f6;
   --muted:#9ca3af;
-  --chat-bg:rgba(11, 17, 29, 0.72);
-  --bubble-mine:linear-gradient(135deg, #FFC400 0%, #f59e0b 100%);
-  --bubble-mine-text:#111827;
-  --bubble-theirs:rgba(31, 41, 55, 0.92);
-  --bubble-theirs-text:#f3f4f6;
-  --input-bg:rgba(31, 41, 55, 0.88);
-  --shadow:0 20px 50px rgba(0, 0, 0, 0.45);
+  --heading:#e9d5ff;
+  --bubble-in:#242038;
+  --bubble-in-text:#f3f4f6;
+  --bubble-out:#7c3aed;
+  --bubble-out-text:#ffffff;
+  --nav-bg:#161326;
+  --shadow:0 24px 60px rgba(0, 0, 0, 0.55);
 }
 
-/* ================= LIGHT THEME ================= */
-html[data-theme="light"]{
-  --bg-base:#eef4f2;
-  --bg-grad:
-    radial-gradient(880px 520px at 10% 6%, rgba(255,196,0,.32), transparent 60%),
-    radial-gradient(820px 520px at 90% 15%, rgba(0,168,132,.26), transparent 60%),
-    radial-gradient(760px 520px at 50% 96%, rgba(56,189,248,.20), transparent 60%),
-    linear-gradient(145deg, #f8fafc 0%, #e6f2ef 52%, #fef9e7 100%);
-  --surface:rgba(255, 255, 255, 0.84);
-  --surface-solid:#ffffff;
-  --surface-hover:rgba(255, 196, 0, 0.18);
-  --card-border:rgba(17, 24, 39, 0.09);
-  --text:#111b21;
-  --muted:#5f6c7b;
-  --chat-bg:rgba(255, 255, 255, 0.65);
-  --bubble-mine:linear-gradient(135deg, #FFC400 0%, #ffda47 100%);
-  --bubble-mine-text:#111b21;
-  --bubble-theirs:#ffffff;
-  --bubble-theirs-text:#111b21;
-  --input-bg:#ffffff;
-  --shadow:0 20px 50px rgba(15, 23, 42, 0.12);
+*{
+  margin:0; padding:0; box-sizing:border-box;
+  font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-tap-highlight-color:transparent;
 }
-
-*{ margin:0; padding:0; box-sizing:border-box; font-family:"Segoe UI", system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color:transparent; }
 
 body{
   height:100dvh;
   overflow:hidden;
+  background:var(--bg-outer);
   color:var(--text);
-  background-color:var(--bg-base);
-  background-image:var(--bg-grad);
-  background-attachment:fixed;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+/* Centered Phone / App Container */
+.app-frame{
+  position:relative;
+  width:100%;
+  max-width:460px;
+  height:100dvh;
+  max-height:880px;
+  background:var(--app-bg);
   display:flex;
   flex-direction:column;
-  transition:background var(--transition), color var(--transition);
+  overflow:hidden;
+  box-shadow:var(--shadow);
 }
 
-/* Subtle decorative floating orbs */
-body::before, body::after{
-  content:"";
-  position:fixed;
-  border-radius:50%;
-  filter:blur(70px);
-  pointer-events:none;
-  z-index:0;
-}
-body::before{
-  width:280px; height:280px;
-  top:-60px; left:-60px;
-  background:rgba(255,196,0,.16);
-}
-body::after{
-  width:320px; height:320px;
-  bottom:-80px; right:-60px;
-  background:rgba(0,168,132,.18);
+@media (min-width:500px){
+  .app-frame{
+    height:94dvh;
+    border-radius:34px;
+    border:1px solid var(--border);
+  }
 }
 
-/* ================= TOP BAR & TOP-LEFT USER POPUP ================= */
-.topbar{
-  position:relative;
-  z-index:30;
+/* ================= MAIN TAB VIEWS ================= */
+.tab-view{
+  flex:1;
+  display:none;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden;
+}
+.tab-view.active{
+  display:flex;
+}
+
+/* ---------- Top Header (Chats / People) ---------- */
+.page-header{
   display:flex;
   align-items:center;
   justify-content:space-between;
-  padding:14px 20px;
+  padding:20px 20px 12px;
 }
-
-.user-anchor{
-  position:relative;
+.page-title{
+  font-size:32px;
+  font-weight:800;
+  letter-spacing:-.6px;
+  color:var(--heading);
 }
-
-.user-pill{
+.header-actions{
   display:flex;
   align-items:center;
   gap:10px;
-  padding:6px 14px 6px 6px;
-  border-radius:999px;
-  background:var(--surface);
-  border:1px solid var(--card-border);
-  backdrop-filter:blur(16px);
-  -webkit-backdrop-filter:blur(16px);
-  box-shadow:0 8px 24px rgba(0,0,0,.14);
-  cursor:pointer;
-  color:var(--text);
-  transition:transform .15s ease, border-color .2s ease;
 }
-.user-pill:hover{
-  transform:translateY(-1px);
-  border-color:var(--accent);
-}
-
-.pill-avatar{
-  width:36px; height:36px;
-  border-radius:50%;
-  background:linear-gradient(135deg, var(--accent), #f59e0b);
-  color:var(--accent-text);
-  font-weight:800;
-  font-size:15px;
+.icon-circle{
+  width:38px; height:38px;
+  border-radius:12px;
+  border:1.5px solid var(--border);
+  background:transparent;
+  color:var(--heading);
   display:grid;
   place-items:center;
-  overflow:hidden;
-  flex-shrink:0;
+  cursor:pointer;
+  transition:background .15s, border-color .15s;
 }
-.pill-avatar img{ width:100%; height:100%; object-fit:cover; display:block; }
-
-.pill-meta{ text-align:left; line-height:1.2; }
-.pill-name{ font-size:13.5px; font-weight:700; max-width:140px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.pill-status{ font-size:11px; color:var(--green); font-weight:600; }
-
-/* Top-Left Current User Popup Card */
-.user-popup{
-  position:absolute;
-  top:calc(100% + 10px);
-  left:0;
-  width:280px;
-  background:var(--surface-solid);
-  border:1px solid var(--card-border);
-  border-radius:18px;
-  padding:16px;
-  box-shadow:var(--shadow);
-  opacity:0;
-  transform:translateY(-8px) scale(.97);
-  pointer-events:none;
-  transition:opacity .2s ease, transform .2s ease;
-  z-index:50;
-}
-.user-popup.open{
-  opacity:1;
-  transform:translateY(0) scale(1);
-  pointer-events:auto;
+.icon-circle:hover{
+  background:var(--row-active);
+  border-color:var(--purple-pill);
 }
 
-.popup-head{
+/* ---------- Search Input ---------- */
+.search-box{
+  padding:0 18px 14px;
+}
+.search-inner{
   display:flex;
   align-items:center;
-  gap:12px;
-  padding-bottom:12px;
-  border-bottom:1px solid var(--card-border);
+  gap:10px;
+  background:var(--search-bg);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:11px 14px;
 }
-.popup-avatar{
-  width:50px; height:50px;
+.search-inner input{
+  flex:1;
+  border:0;
+  background:transparent;
+  color:var(--text);
+  font-size:15px;
+  outline:none;
+}
+.search-inner input::placeholder{
+  color:var(--muted);
+}
+
+/* ---------- Chat & People Rows ---------- */
+.list-scroll{
+  flex:1;
+  overflow-y:auto;
+}
+
+.chat-row{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  padding:14px 20px;
+  border-bottom:1px solid var(--border);
+  cursor:pointer;
+  transition:background .15s;
+}
+.chat-row:hover, .chat-row.highlighted{
+  background:var(--row-active);
+}
+
+.avatar-box{
+  position:relative;
+  width:52px; height:52px;
   border-radius:50%;
-  background:linear-gradient(135deg, var(--accent), #f59e0b);
-  color:var(--accent-text);
+  background:var(--purple-soft);
+  color:var(--indigo);
   font-weight:800;
   font-size:19px;
   display:grid;
   place-items:center;
-  overflow:hidden;
-  cursor:pointer;
   flex-shrink:0;
-  position:relative;
 }
-.popup-avatar img{ width:100%; height:100%; object-fit:cover; }
-.popup-user-info{ min-width:0; }
-.popup-user-info h4{ font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.popup-user-info p{ font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
-
-.popup-actions{
-  display:flex;
-  flex-direction:column;
-  gap:8px;
-  margin-top:12px;
-}
-.popup-btn{
-  width:100%;
-  text-align:left;
-  padding:10px 12px;
-  border-radius:11px;
-  border:1px solid var(--card-border);
-  background:transparent;
-  color:var(--text);
-  font-size:13.5px;
-  font-weight:600;
-  cursor:pointer;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  transition:background .15s;
-}
-.popup-btn:hover{ background:var(--surface-hover); }
-.popup-btn.danger{ color:#ef4444; border-color:rgba(239,68,68,.25); }
-.popup-btn.danger:hover{ background:rgba(239,68,68,.12); }
-
-/* Right Top Controls (Brand + Theme Toggle) */
-.top-right{
-  display:flex;
-  align-items:center;
-  gap:10px;
-}
-.brand-badge{
-  font-weight:800;
-  font-size:15px;
-  letter-spacing:.4px;
-  padding:8px 14px;
-  border-radius:999px;
-  background:var(--surface);
-  border:1px solid var(--card-border);
-  backdrop-filter:blur(14px);
-}
-.brand-badge span{ color:var(--accent); }
-
-.theme-btn{
-  width:40px; height:40px;
+.avatar-box img{
+  width:100%; height:100%;
+  object-fit:cover;
   border-radius:50%;
-  border:1px solid var(--card-border);
-  background:var(--surface);
-  color:var(--text);
-  backdrop-filter:blur(14px);
-  font-size:17px;
-  cursor:pointer;
-  display:grid;
-  place-items:center;
-  transition:transform .18s, border-color .2s;
+  display:block;
 }
-.theme-btn:hover{ transform:rotate(14deg) scale(1.05); border-color:var(--accent); }
+.online-dot{
+  position:absolute;
+  right:1px; bottom:1px;
+  width:12px; height:12px;
+  border-radius:50%;
+  background:var(--online);
+  border:2px solid var(--app-bg);
+}
 
-/* ================= MAIN STAGE ================= */
-.stage{
-  position:relative;
-  z-index:10;
+.row-main{
   flex:1;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  padding:8px 18px 22px;
-  min-height:0;
-}
-
-/* ---------- VIEW 1: USERS BARS ONLY ---------- */
-.users-hub{
-  width:100%;
-  max-width:560px;
-  height:100%;
-  max-height:680px;
-  display:flex;
-  flex-direction:column;
-  background:var(--surface);
-  border:1px solid var(--card-border);
-  border-radius:26px;
-  backdrop-filter:blur(20px);
-  -webkit-backdrop-filter:blur(20px);
-  box-shadow:var(--shadow);
-  overflow:hidden;
-  animation:fadeUp .3s ease;
-}
-@keyframes fadeUp{
-  from{ opacity:0; transform:translateY(10px); }
-  to{ opacity:1; transform:none; }
-}
-
-.hub-header{
-  padding:20px 22px 14px;
-  border-bottom:1px solid var(--card-border);
-}
-.hub-header h1{
-  font-size:20px;
-  font-weight:800;
-  letter-spacing:-.2px;
-}
-.hub-header p{
-  font-size:13px;
-  color:var(--muted);
-  margin-top:3px;
-}
-
-.search-wrap{
-  padding:12px 18px 6px;
-}
-.search-wrap input{
-  width:100%;
-  padding:11px 15px;
-  border-radius:14px;
-  border:1px solid var(--card-border);
-  background:var(--input-bg);
-  color:var(--text);
-  font-size:14px;
-  outline:none;
-  transition:border-color .2s;
-}
-.search-wrap input:focus{ border-color:var(--accent); }
-
-#peopleList{
-  flex:1;
-  overflow-y:auto;
-  padding:10px 14px 16px;
-  display:flex;
-  flex-direction:column;
-  gap:10px;
-}
-
-.person-bar{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  padding:12px 15px;
-  border-radius:16px;
-  background:var(--input-bg);
-  border:1px solid var(--card-border);
-  cursor:pointer;
-  transition:transform .16s ease, background .18s ease, border-color .18s ease;
-}
-.person-bar:hover{
-  transform:translateY(-2px);
-  background:var(--surface-hover);
-  border-color:var(--accent);
-}
-
-.person-left{
-  display:flex;
-  align-items:center;
-  gap:12px;
   min-width:0;
 }
-.avatar{
-  width:46px; height:46px;
-  border-radius:50%;
-  background:linear-gradient(135deg, var(--accent), #f59e0b);
-  color:var(--accent-text);
-  display:grid;
-  place-items:center;
-  font-weight:800;
-  font-size:18px;
-  flex-shrink:0;
-  overflow:hidden;
+.row-top{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px;
 }
-.avatar img{ width:100%; height:100%; object-fit:cover; display:block; }
-
-.person-info{ min-width:0; }
-.person-name{
-  font-size:15px;
+.row-name{
+  font-size:16px;
   font-weight:700;
+  color:var(--text);
   white-space:nowrap;
   overflow:hidden;
   text-overflow:ellipsis;
 }
-.person-sub{
+.row-time{
   font-size:12.5px;
   color:var(--muted);
-  margin-top:2px;
+  flex-shrink:0;
 }
-.chat-chip{
-  padding:7px 13px;
-  border-radius:999px;
-  background:var(--accent);
-  color:var(--accent-text);
+.row-bottom{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-top:4px;
+}
+.row-preview{
+  font-size:14px;
+  color:var(--muted);
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.start-tag{
   font-size:12px;
-  font-weight:800;
+  font-weight:700;
+  color:var(--purple-pill);
+  background:var(--purple-soft);
+  padding:4px 10px;
+  border-radius:999px;
   flex-shrink:0;
 }
 
-/* ---------- VIEW 2: ACTIVE CHAT WINDOW ---------- */
-.chat-shell{
-  display:none;
-  width:100%;
-  max-width:760px;
-  height:100%;
-  max-height:740px;
-  flex-direction:column;
-  background:var(--surface);
-  border:1px solid var(--card-border);
-  border-radius:26px;
-  backdrop-filter:blur(20px);
-  -webkit-backdrop-filter:blur(20px);
-  box-shadow:var(--shadow);
-  overflow:hidden;
-  animation:fadeUp .25s ease;
-}
-
-body.chat-active .users-hub{ display:none; }
-body.chat-active .chat-shell{ display:flex; }
-
-#chatHeader{
+/* ================= PROFILE & SETTINGS TAB ================= */
+.profile-header{
   display:flex;
   align-items:center;
   gap:12px;
-  padding:14px 18px;
-  background:var(--surface-solid);
-  border-bottom:1px solid var(--card-border);
+  padding:18px 20px 10px;
 }
-.back-btn{
-  border:1px solid var(--card-border);
-  background:transparent;
+.profile-header h2{
+  font-size:22px;
+  font-weight:800;
+  color:var(--heading);
+}
+.profile-hero{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  padding:12px 24px 20px;
+  border-bottom:1px solid var(--border);
+}
+.profile-ring{
+  width:104px; height:104px;
+  border-radius:50%;
+  padding:3px;
+  border:2.5px solid var(--purple-pill);
+  cursor:pointer;
+  margin-bottom:14px;
+}
+.profile-ring-inner{
+  width:100%; height:100%;
+  border-radius:50%;
+  background:var(--purple-soft);
+  color:var(--indigo);
+  font-size:34px;
+  font-weight:800;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+}
+.profile-ring-inner img{
+  width:100%; height:100%; object-fit:cover; display:block;
+}
+.profile-name{
+  font-size:22px;
+  font-weight:800;
   color:var(--text);
-  border-radius:12px;
-  padding:7px 12px;
-  font-size:13px;
+}
+.profile-bio{
+  font-size:13.5px;
+  color:var(--muted);
+  margin-top:4px;
+}
+.edit-profile-btn{
+  margin-top:16px;
+  padding:11px 28px;
+  border-radius:999px;
+  border:0;
+  background:var(--purple-pill);
+  color:#fff;
+  font-size:14.5px;
   font-weight:700;
   cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
 }
-.back-btn:hover{ border-color:var(--accent); color:var(--accent); }
+.edit-profile-btn:hover{
+  filter:brightness(1.06);
+}
 
-.peer-title{ font-weight:800; font-size:15.5px; }
-.peer-sub{ font-size:12px; color:var(--green); }
-
-#messages{
+.settings-section{
   flex:1;
   overflow-y:auto;
-  padding:16px 18px;
-  background:var(--chat-bg);
+  padding:16px 20px;
+}
+.settings-label{
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.8px;
+  color:var(--muted);
+  margin-bottom:10px;
+}
+.setting-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px 4px;
+  cursor:pointer;
+  border-radius:12px;
+}
+.setting-item:hover{
+  background:var(--row-active);
+}
+.setting-left{
+  display:flex;
+  align-items:center;
+  gap:14px;
+}
+.setting-icon{
+  width:40px; height:40px;
+  border-radius:50%;
+  background:var(--purple-soft);
+  color:var(--indigo);
+  display:grid;
+  place-items:center;
+}
+.setting-icon.logout-ic{
+  background:rgba(220, 38, 38, 0.14);
+  color:var(--danger);
+}
+.setting-text{
+  font-size:16px;
+  font-weight:500;
+}
+.logout-text{
+  color:var(--danger);
+  font-weight:600;
+}
+
+/* Switch toggle */
+.switch-pill{
+  width:48px; height:28px;
+  border-radius:999px;
+  background:#d1d5db;
+  padding:3px;
+  transition:background .2s;
+  display:flex;
+  align-items:center;
+}
+.switch-pill.on{
+  background:var(--purple);
+  justify-content:flex-end;
+}
+.switch-knob{
+  width:22px; height:22px;
+  border-radius:50%;
+  background:#fff;
+  box-shadow:0 2px 5px rgba(0,0,0,.2);
+}
+
+/* ================= BOTTOM NAVIGATION BAR ================= */
+.bottom-nav{
+  display:flex;
+  align-items:center;
+  justify-content:space-around;
+  padding:10px 8px calc(10px + env(safe-area-inset-bottom));
+  background:var(--nav-bg);
+  border-top:1px solid var(--border);
+}
+.nav-btn{
+  flex:1;
+  border:0;
+  background:transparent;
+  color:var(--muted);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  font-size:12px;
+  font-weight:600;
+  cursor:pointer;
+}
+.nav-btn.active{
+  color:var(--heading);
+  font-weight:700;
+}
+
+/* ================= FULL-SCREEN CONVERSATION VIEW ================= */
+.chat-screen{
+  position:absolute;
+  inset:0;
+  background:var(--app-bg);
+  display:flex;
+  flex-direction:column;
+  transform:translateX(100%);
+  transition:transform .26s cubic-bezier(.22,1,.36,1);
+  z-index:40;
+}
+.chat-screen.open{
+  transform:translateX(0);
+}
+
+.chat-topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:12px 16px;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+}
+.chat-peer-left{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+}
+.chat-back{
+  border:0;
+  background:transparent;
+  color:var(--blue-msg);
+  font-size:24px;
+  font-weight:600;
+  padding:4px 8px 4px 2px;
+  cursor:pointer;
+}
+.chat-peer-avatar{
+  width:40px; height:40px;
+  border-radius:50%;
+  background:var(--purple-soft);
+  color:var(--indigo);
+  font-weight:800;
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  flex-shrink:0;
+}
+.chat-peer-avatar img{
+  width:100%; height:100%; object-fit:cover;
+}
+.chat-peer-name{
+  font-size:16.5px;
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.chat-peer-name .dot{
+  width:8px; height:8px;
+  border-radius:50%;
+  background:var(--online);
+}
+.chat-peer-status{
+  font-size:12px;
+  color:var(--muted);
+}
+
+.messages-scroll{
+  flex:1;
+  overflow-y:auto;
+  padding:14px 16px;
   display:flex;
   flex-direction:column;
   gap:8px;
 }
 
-.empty-note{
+.empty-msg{
   margin:auto;
-  padding:14px 18px;
-  border-radius:14px;
-  background:var(--surface-solid);
-  border:1px solid var(--card-border);
-  color:var(--muted);
-  font-size:13.5px;
   text-align:center;
+  color:var(--muted);
+  font-size:14px;
+  padding:16px 20px;
 }
 
-.msg{
-  max-width:74%;
-  padding:10px 14px;
-  border-radius:16px;
-  font-size:14.5px;
-  line-height:1.4;
-  word-break:break-word;
-  box-shadow:0 4px 14px rgba(0,0,0,.08);
+.msg-wrap{
+  display:flex;
+  flex-direction:column;
+  max-width:78%;
 }
-.mine{
-  background:var(--bubble-mine);
-  color:var(--bubble-mine-text);
+.msg-wrap.mine{
   align-self:flex-end;
-  border-bottom-right-radius:4px;
+  align-items:flex-end;
 }
-.theirs{
-  background:var(--bubble-theirs);
-  color:var(--bubble-theirs-text);
-  border:1px solid var(--card-border);
+.msg-wrap.theirs{
   align-self:flex-start;
-  border-bottom-left-radius:4px;
+  align-items:flex-start;
 }
-.msg img{
+
+.bubble{
+  padding:10px 15px;
+  border-radius:20px;
+  font-size:15px;
+  line-height:1.38;
+  word-break:break-word;
+  position:relative;
+  transition:transform .12s ease;
+}
+.msg-wrap.mine .bubble{
+  background:var(--bubble-out);
+  color:var(--bubble-out-text);
+  border-bottom-right-radius:6px;
+  cursor:pointer;
+}
+.msg-wrap.mine .bubble:active{
+  transform:scale(.97);
+}
+.msg-wrap.theirs .bubble{
+  background:var(--bubble-in);
+  color:var(--bubble-in-text);
+  border-bottom-left-radius:6px;
+}
+
+.bubble img{
   display:block;
-  max-width:240px;
-  max-height:280px;
+  max-width:230px;
+  max-height:270px;
   width:100%;
   object-fit:cover;
-  border-radius:10px;
+  border-radius:12px;
   margin-bottom:6px;
 }
-.msg-time{
+
+.msg-meta{
   font-size:10.5px;
-  opacity:.72;
-  text-align:right;
-  margin-top:4px;
+  color:var(--muted);
+  margin-top:3px;
+  padding:0 6px;
 }
 
-#inputArea{
+/* Editing Banner above Composer */
+.edit-banner{
+  display:none;
+  align-items:center;
+  justify-content:space-between;
+  padding:8px 16px;
+  background:var(--row-active);
+  border-top:1px solid var(--border);
+  font-size:13px;
+  color:var(--heading);
+  font-weight:600;
+}
+.edit-banner.show{
+  display:flex;
+}
+.edit-cancel{
+  border:0;
+  background:transparent;
+  color:var(--danger);
+  font-weight:700;
+  cursor:pointer;
+  font-size:13px;
+}
+
+/* Bottom Composer Bar matching iMessage-style reference */
+.composer-bar{
   display:flex;
   align-items:center;
   gap:8px;
-  padding:12px 14px;
-  background:var(--surface-solid);
-  border-top:1px solid var(--card-border);
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  background:var(--app-bg);
+  border-top:1px solid var(--border);
 }
-#attachBtn{
-  width:42px; height:42px;
+.plus-circle{
+  width:36px; height:36px;
   border-radius:50%;
-  border:1px solid var(--card-border);
-  background:var(--input-bg);
-  color:var(--text);
-  font-size:20px;
-  font-weight:700;
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--blue-msg);
+  font-size:22px;
+  line-height:1;
+  display:grid;
+  place-items:center;
   cursor:pointer;
   flex-shrink:0;
 }
-#attachBtn:hover{ border-color:var(--accent); color:var(--accent); }
-
-#msgInput{
+.composer-pill{
   flex:1;
-  padding:12px 16px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 10px 6px 14px;
   border-radius:999px;
-  border:1px solid var(--card-border);
-  background:var(--input-bg);
+  border:1px solid var(--border);
+  background:var(--app-bg);
+}
+.composer-pill input{
+  flex:1;
+  border:0;
+  background:transparent;
   color:var(--text);
-  font-size:14.5px;
+  font-size:15px;
   outline:none;
 }
-#msgInput:focus{ border-color:var(--accent); }
-
-#sendBtn{
-  background:var(--accent);
-  color:var(--accent-text);
-  border:none;
-  padding:12px 20px;
-  border-radius:999px;
-  font-weight:800;
-  font-size:14px;
-  cursor:pointer;
+.composer-pill input::placeholder{
+  color:var(--muted);
 }
-#sendBtn:hover{ background:var(--accent-hover); }
+.cam-btn{
+  border:0;
+  background:transparent;
+  color:var(--blue-msg);
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  padding:4px;
+}
+.send-circle{
+  width:34px; height:34px;
+  border-radius:50%;
+  border:0;
+  background:var(--blue-msg);
+  color:#fff;
+  font-size:15px;
+  font-weight:800;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  flex-shrink:0;
+}
 
-@media (max-width:600px){
-  .topbar{ padding:10px 12px; }
-  .stage{ padding:4px 10px 12px; }
-  .users-hub, .chat-shell{ border-radius:20px; max-height:none; }
-  .brand-badge{ font-size:13px; padding:7px 11px; }
+/* ================= MESSAGE EDIT / DELETE ACTION SHEET ================= */
+.sheet-backdrop{
+  position:absolute;
+  inset:0;
+  background:rgba(0,0,0,.45);
+  display:none;
+  align-items:flex-end;
+  justify-content:center;
+  z-index:60;
+}
+.sheet-backdrop.open{
+  display:flex;
+}
+.action-sheet{
+  width:100%;
+  background:var(--app-bg);
+  border-top-left-radius:24px;
+  border-top-right-radius:24px;
+  padding:16px 18px calc(20px + env(safe-area-inset-bottom));
+  box-shadow:0 -10px 30px rgba(0,0,0,.25);
+  animation:slideUp .18s ease-out;
+}
+@keyframes slideUp{
+  from{ transform:translateY(100%); }
+  to{ transform:none; }
+}
+.sheet-preview{
+  font-size:13.5px;
+  color:var(--muted);
+  background:var(--surface);
+  padding:10px 14px;
+  border-radius:12px;
+  margin-bottom:12px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.sheet-btn{
+  width:100%;
+  padding:14px;
+  border-radius:14px;
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--text);
+  font-size:15.5px;
+  font-weight:700;
+  margin-bottom:8px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+}
+.sheet-btn.danger{
+  color:var(--danger);
+  border-color:rgba(220,38,38,.25);
+}
+.sheet-btn.cancel{
+  background:transparent;
+  border:0;
+  color:var(--muted);
+  margin-bottom:0;
+}
+
+.toast{
+  position:fixed;
+  left:50%; bottom:84px;
+  transform:translate(-50%, 10px);
+  background:#1f2937;
+  color:#fff;
+  padding:9px 16px;
+  border-radius:999px;
+  font-size:13px;
+  opacity:0;
+  pointer-events:none;
+  transition:.2s;
+  z-index:99;
+}
+.toast.show{
+  opacity:1;
+  transform:translate(-50%, 0);
 }
 </style>
 </head>
 <body>
 
-<!-- TOP BAR: CURRENT USER POPUP ON TOP-LEFT + THEME TOGGLE ON TOP-RIGHT -->
-<header class="topbar">
-  <div class="user-anchor" id="userAnchor">
-    <button class="user-pill" id="userPillBtn" type="button" aria-expanded="false" aria-haspopup="true">
-      <div class="pill-avatar">
-        <img id="pillAvatarImg" alt="My avatar" style="display:none;">
-        <span id="pillAvatarLetter">?</span>
+<div class="app-frame">
+
+  <!-- ==================== TAB 1: CHATS ==================== -->
+  <section class="tab-view active" id="tabChats">
+    <div class="page-header">
+      <h1 class="page-title">Chats</h1>
+      <div class="header-actions">
+        <button class="icon-circle" type="button" title="New Chat" onclick="switchNav('people')">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+        </button>
+        <button class="icon-circle" type="button" title="Toggle Theme" onclick="toggleTheme()">
+          <span id="topThemeIcon">🌙</span>
+        </button>
       </div>
-      <div class="pill-meta">
-        <div class="pill-name" id="pillUserName">Loading…</div>
-        <div class="pill-status">● Online</div>
+    </div>
+
+    <div class="search-box">
+      <div class="search-inner">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="search" id="chatSearchInput" placeholder="Search chats...">
       </div>
+    </div>
+
+    <div class="list-scroll" id="chatsList">
+      <div class="empty-msg">Loading chats...</div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: PEOPLE ==================== -->
+  <section class="tab-view" id="tabPeople">
+    <div class="page-header">
+      <h1 class="page-title">People</h1>
+      <div class="header-actions">
+        <button class="icon-circle" type="button" title="Toggle Theme" onclick="toggleTheme()">
+          <span id="peopleThemeIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <div class="search-inner">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="search" id="peopleSearchInput" placeholder="Search people...">
+      </div>
+    </div>
+
+    <div class="list-scroll" id="peopleList">
+      <div class="empty-msg">Loading people...</div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: PROFILE & SETTINGS ==================== -->
+  <section class="tab-view" id="tabProfile">
+    <div class="profile-header">
+      <button class="chat-back" type="button" onclick="switchNav('chats')">‹</button>
+      <h2>Profile &amp; Settings</h2>
+    </div>
+
+    <div class="profile-hero">
+      <div class="profile-ring" title="Tap to change photo" onclick="document.getElementById('avatarInput').click()">
+        <div class="profile-ring-inner">
+          <img id="profileAvatarImg" alt="Profile photo" style="display:none;">
+          <span id="profileAvatarLetter">?</span>
+        </div>
+      </div>
+      <input type="file" id="avatarInput" accept="image/*" hidden>
+      <div class="profile-name" id="profileDisplayName">Loading…</div>
+      <div class="profile-bio" id="profileEmailText">Swing Drop Member</div>
+      <button class="edit-profile-btn" type="button" onclick="editDisplayName()">
+        <span>✎</span><span>Edit Profile</span>
+      </button>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">SETTINGS</div>
+
+      <div class="setting-item" onclick="toggleTheme()">
+        <div class="setting-left">
+          <div class="setting-icon">🌓</div>
+          <span class="setting-text">Dark Mode</span>
+        </div>
+        <div class="switch-pill" id="darkModeSwitch">
+          <div class="switch-knob"></div>
+        </div>
+      </div>
+
+      <div class="setting-item" onclick="document.getElementById('avatarInput').click()">
+        <div class="setting-left">
+          <div class="setting-icon">📷</div>
+          <span class="setting-text">Change Profile Photo</span>
+        </div>
+        <span style="color:var(--muted);">›</span>
+      </div>
+
+      <div class="setting-item" onclick="toast('Your chats are protected by Supabase RLS')">
+        <div class="setting-left">
+          <div class="setting-icon">🛡️</div>
+          <span class="setting-text">Privacy &amp; Security</span>
+        </div>
+        <span style="color:var(--muted);">›</span>
+      </div>
+
+      <div class="setting-item" onclick="logout()">
+        <div class="setting-left">
+          <div class="setting-icon logout-ic">↪</div>
+          <span class="setting-text logout-text">Logout</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== BOTTOM NAVIGATION ==================== -->
+  <nav class="bottom-nav" aria-label="Primary navigation">
+    <button class="nav-btn active" id="navChats" type="button" onclick="switchNav('chats')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/>
+      </svg>
+      <span>Chats</span>
     </button>
+    <button class="nav-btn" id="navPeople" type="button" onclick="switchNav('people')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+        <circle cx="9" cy="7" r="4"/>
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+      </svg>
+      <span>People</span>
+    </button>
+    <button class="nav-btn" id="navProfile" type="button" onclick="switchNav('profile')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+        <circle cx="12" cy="7" r="4"/>
+      </svg>
+      <span>Profile</span>
+    </button>
+  </nav>
 
-    <!-- Current User Popup -->
-    <div class="user-popup" id="userPopup" role="dialog" aria-label="Current user profile">
-      <div class="popup-head">
-        <div class="popup-avatar" title="Tap to change photo" onclick="document.getElementById('avatarInput').click()">
-          <img id="popupAvatarImg" alt="Profile avatar" style="display:none;">
-          <span id="popupAvatarLetter">?</span>
+  <!-- ==================== CONVERSATION THREAD SCREEN ==================== -->
+  <section class="chat-screen" id="chatScreen" aria-label="Conversation">
+    <div class="chat-topbar">
+      <div class="chat-peer-left">
+        <button class="chat-back" type="button" onclick="closeChatScreen()">‹</button>
+        <div class="chat-peer-avatar" id="peerAvatarBox">?</div>
+        <div>
+          <div class="chat-peer-name">
+            <span id="chatHeaderText">Chat</span>
+            <span class="dot"></span>
+          </div>
+          <div class="chat-peer-status">Active now • Tap your message to edit/delete</div>
         </div>
-        <div class="popup-user-info">
-          <h4 id="popupFullName">User</h4>
-          <p id="popupEmail">Loading email…</p>
-        </div>
-      </div>
-      <div class="popup-actions">
-        <button class="popup-btn" type="button" onclick="document.getElementById('avatarInput').click()">
-          <span>Change Profile Photo</span>
-          <span>📷</span>
-        </button>
-        <button class="popup-btn" type="button" id="popupThemeBtn" onclick="toggleTheme()">
-          <span>Switch Theme</span>
-          <span id="popupThemeLabel">Light ☀️</span>
-        </button>
-        <button class="popup-btn danger" type="button" onclick="logout()">
-          <span>Log Out</span>
-          <span>↪</span>
-        </button>
-      </div>
-    </div>
-    <input type="file" id="avatarInput" accept="image/*" hidden>
-  </div>
-
-  <div class="top-right">
-    <div class="brand-badge">SWING <span>DROP</span></div>
-    <button class="theme-btn" id="themeToggleBtn" type="button" title="Toggle Light / Dark theme" onclick="toggleTheme()">☀️</button>
-  </div>
-</header>
-
-<!-- MAIN STAGE -->
-<main class="stage">
-  <!-- MAIN PAGE: ONLY USERS BARS APPEAR HERE -->
-  <section class="users-hub" aria-label="People list">
-    <div class="hub-header">
-      <h1>People on Swing Drop</h1>
-      <p>Tap any user bar below to open a direct chat</p>
-    </div>
-    <div class="search-wrap">
-      <input type="search" id="searchUsersInput" placeholder="Search users by name…">
-    </div>
-    <div id="peopleList">
-      <div class="empty-note">Loading people...</div>
-    </div>
-  </section>
-
-  <!-- CHAT VIEW (OPENS WHEN A USER BAR IS CLICKED) -->
-  <section class="chat-shell" aria-label="Direct chat">
-    <div id="chatHeader">
-      <button class="back-btn" type="button" onclick="backToUsers()">← People</button>
-      <div>
-        <div class="peer-title" id="chatHeaderText">Chat</div>
-        <div class="peer-sub">Swing Drop Direct</div>
       </div>
     </div>
 
-    <div id="messages">
-      <div class="empty-note">Loading messages...</div>
+    <div class="messages-scroll" id="messages">
+      <div class="empty-msg">Loading messages...</div>
     </div>
 
-    <div id="inputArea">
-      <button id="attachBtn" type="button" title="Send photo" onclick="document.getElementById('chatImageInput').click()">+</button>
+    <!-- Editing indicator -->
+    <div class="edit-banner" id="editBanner">
+      <span>✏️ Editing message</span>
+      <button class="edit-cancel" type="button" onclick="cancelEdit()">Cancel</button>
+    </div>
+
+    <div class="composer-bar">
+      <button class="plus-circle" type="button" title="Add photo" onclick="document.getElementById('chatImageInput').click()">+</button>
       <input type="file" id="chatImageInput" accept="image/*" hidden>
-      <input id="msgInput" type="text" placeholder="Type a message..." autocomplete="off">
-      <button id="sendBtn" type="button" onclick="sendMessage()">Send ➤</button>
+
+      <div class="composer-pill">
+        <input id="msgInput" type="text" placeholder="Message" autocomplete="off">
+        <button class="cam-btn" type="button" title="Send photo" onclick="document.getElementById('chatImageInput').click()">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+        </button>
+      </div>
+
+      <button class="send-circle" type="button" title="Send" onclick="sendMessage()">➤</button>
     </div>
   </section>
-</main>
+
+  <!-- ==================== MESSAGE ACTION SHEET (EDIT / DELETE) ==================== -->
+  <div class="sheet-backdrop" id="msgSheet" onclick="closeMsgSheet(event)">
+    <div class="action-sheet" onclick="event.stopPropagation()">
+      <div class="sheet-preview" id="sheetMsgPreview">Message</div>
+      <button class="sheet-btn" id="sheetEditBtn" type="button" onclick="beginEditSelected()">✏️ Edit Message</button>
+      <button class="sheet-btn danger" type="button" onclick="deleteSelectedMessage()">🗑️ Delete Message</button>
+      <button class="sheet-btn cancel" type="button" onclick="closeMsgSheet()">Cancel</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
 
 <script>
 const SUPABASE_URL = "https://axgjgkqzdnjsoludttwn.supabase.co";
@@ -646,40 +952,45 @@ let myId = null;
 let myEmail = "";
 let currentConversationId = null;
 let chattingWithName = "";
-let allOtherUsers = [];
+let allProfiles = [];
+let profilesById = new Map();
+let recentChats = [];
 
-/* ================= THEME MANAGEMENT ================= */
+/* Message Edit / Delete State */
+let selectedMsg = null;
+let editingMessageId = null;
+
+/* ================= THEME ================= */
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
   localStorage.setItem("swingdrop_theme", theme);
   const isDark = theme === "dark";
-  document.getElementById("themeToggleBtn").textContent = isDark ? "☀️" : "🌙";
-  document.getElementById("popupThemeLabel").textContent = isDark ? "Light ☀️" : "Dark 🌙";
+  document.getElementById("topThemeIcon").textContent = isDark ? "☀️" : "🌙";
+  document.getElementById("peopleThemeIcon").textContent = isDark ? "☀️" : "🌙";
+  document.getElementById("darkModeSwitch").classList.toggle("on", isDark);
 }
 
 function toggleTheme() {
-  const current = document.documentElement.getAttribute("data-theme") || "dark";
+  const current = document.documentElement.getAttribute("data-theme") || "light";
   applyTheme(current === "dark" ? "light" : "dark");
 }
+applyTheme(localStorage.getItem("swingdrop_theme") || "light");
 
-applyTheme(localStorage.getItem("swingdrop_theme") || "dark");
+/* ================= NAVIGATION ================= */
+function switchNav(tab) {
+  ["chats", "people", "profile"].forEach((t) => {
+    const cap = t.charAt(0).toUpperCase() + t.slice(1);
+    document.getElementById("tab" + cap).classList.toggle("active", t === tab);
+    document.getElementById("nav" + cap).classList.toggle("active", t === tab);
+  });
+}
 
-/* ================= TOP-LEFT USER POPUP TOGGLE ================= */
-const userPillBtn = document.getElementById("userPillBtn");
-const userPopup = document.getElementById("userPopup");
-
-userPillBtn.addEventListener("click", (e) => {
-  e.stopPropagation();
-  const isOpen = userPopup.classList.toggle("open");
-  userPillBtn.setAttribute("aria-expanded", String(isOpen));
-});
-
-document.addEventListener("click", (e) => {
-  if (!document.getElementById("userAnchor").contains(e.target)) {
-    userPopup.classList.remove("open");
-    userPillBtn.setAttribute("aria-expanded", "false");
-  }
-});
+function closeChatScreen() {
+  document.getElementById("chatScreen").classList.remove("open");
+  cancelEdit();
+  currentConversationId = null;
+  loadChatsList();
+}
 
 /* ================= HELPERS ================= */
 function escapeHtml(str) {
@@ -688,40 +999,46 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
 }
 
-function updateMyProfileUI(url, displayName, email) {
-  const name = displayName || email || "User";
-  const initial = name.charAt(0).toUpperCase();
-
-  document.getElementById("pillUserName").textContent = name;
-  document.getElementById("popupFullName").textContent = name;
-  document.getElementById("popupEmail").textContent = email || "Signed in";
-
-  const pairs = [
-    ["pillAvatarImg", "pillAvatarLetter"],
-    ["popupAvatarImg", "popupAvatarLetter"]
-  ];
-
-  pairs.forEach(([imgId, letterId]) => {
-    const img = document.getElementById(imgId);
-    const letter = document.getElementById(letterId);
-    letter.textContent = initial;
-    if (url) {
-      img.src = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
-      img.style.display = "block";
-      letter.style.display = "none";
-    } else {
-      img.style.display = "none";
-      letter.style.display = "block";
-    }
-  });
+let _toastTimer;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
 }
 
-function backToUsers() {
-  document.body.classList.remove("chat-active");
-  currentConversationId = null;
+function formatShortTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const diffMins = Math.floor((Date.now() - d.getTime()) / 60000);
+  if (diffMins < 1) return "now";
+  if (diffMins < 60) return diffMins + "m";
+  const diffHrs = Math.floor(diffMins / 60);
+  if (diffHrs < 24) return diffHrs + "h";
+  return d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-/* ================= 1. CHECK LOGIN ================= */
+function updateProfileCard(me) {
+  const name = me?.display_name || me?.username || myEmail || "User";
+  document.getElementById("profileDisplayName").textContent = name;
+  document.getElementById("profileEmailText").textContent = myEmail || "Swing Drop Member";
+
+  const img = document.getElementById("profileAvatarImg");
+  const letter = document.getElementById("profileAvatarLetter");
+  letter.textContent = name.charAt(0).toUpperCase();
+
+  if (me?.avatar_url) {
+    img.src = me.avatar_url + (me.avatar_url.includes("?") ? "&" : "?") + "t=" + Date.now();
+    img.style.display = "block";
+    letter.style.display = "none";
+  } else {
+    img.style.display = "none";
+    letter.style.display = "block";
+  }
+}
+
+/* ================= 1. LOGIN CHECK ================= */
 async function checkLogin() {
   const { data: { session }, error } = await supabaseClient.auth.getSession();
   if (error || !session) {
@@ -731,10 +1048,11 @@ async function checkLogin() {
   myId = session.user.id;
   myEmail = session.user.email || "";
   await loadPeople();
-  listenForNewMessages();
+  await loadChatsList();
+  listenForRealtimeChanges();
 }
 
-/* ================= 2. LOAD & RENDER USERS BARS ================= */
+/* ================= 2. LOAD PEOPLE ================= */
 async function loadPeople() {
   const { data: people, error } = await supabaseClient
     .from("profiles")
@@ -742,72 +1060,179 @@ async function loadPeople() {
     .order("username", { ascending: true });
 
   if (error || !people) {
-    document.getElementById("peopleList").innerHTML = '<div class="empty-note">Failed to load users.</div>';
+    document.getElementById("peopleList").innerHTML = '<div class="empty-msg">Failed to load people.</div>';
     return;
   }
 
-  const me = people.find((p) => p.id === myId);
-  const myDisplay = me?.display_name || me?.username || myEmail || "Me";
-  updateMyProfileUI(me?.avatar_url, myDisplay, myEmail);
+  allProfiles = people;
+  profilesById.clear();
+  people.forEach((p) => profilesById.set(p.id, p));
 
-  allOtherUsers = people.filter((p) => p.id !== myId);
-  renderPeopleBars(allOtherUsers);
+  const me = profilesById.get(myId);
+  updateProfileCard(me);
+
+  renderPeopleList(people.filter((p) => p.id !== myId));
 }
 
-function renderPeopleBars(users) {
+function renderPeopleList(users) {
   const listEl = document.getElementById("peopleList");
   listEl.innerHTML = "";
 
   if (!users || users.length === 0) {
-    listEl.innerHTML = '<div class="empty-note">No users found.</div>';
+    listEl.innerHTML = '<div class="empty-msg">No other users found.</div>';
     return;
   }
 
   users.forEach((p) => {
     const name = p.display_name || p.username || "User";
-    const firstLetter = name.charAt(0).toUpperCase();
-
-    const bar = document.createElement("div");
-    bar.className = "person-bar";
-    bar.addEventListener("click", () => startChat(p.id, name));
+    const row = document.createElement("div");
+    row.className = "chat-row";
+    row.addEventListener("click", () => startChat(p.id, name));
 
     const avatarHtml = p.avatar_url
       ? `<img src="${escapeHtml(p.avatar_url)}" alt="${escapeHtml(name)}">`
-      : escapeHtml(firstLetter);
+      : escapeHtml(name.charAt(0).toUpperCase());
 
-    bar.innerHTML = `
-      <div class="person-left">
-        <div class="avatar">${avatarHtml}</div>
-        <div class="person-info">
-          <div class="person-name">${escapeHtml(name)}</div>
-          <div class="person-sub">Tap to message</div>
+    row.innerHTML = `
+      <div class="avatar-box">
+        ${avatarHtml}
+        <span class="online-dot"></span>
+      </div>
+      <div class="row-main">
+        <div class="row-top">
+          <div class="row-name">${escapeHtml(name)}</div>
+          <span class="start-tag">Message</span>
+        </div>
+        <div class="row-bottom">
+          <div class="row-preview">@${escapeHtml(p.username || "user")}</div>
         </div>
       </div>
-      <span class="chat-chip">Chat →</span>
     `;
-    listEl.appendChild(bar);
+    listEl.appendChild(row);
   });
 }
 
-document.getElementById("searchUsersInput").addEventListener("input", (e) => {
-  const q = e.target.value.trim().toLowerCase();
-  if (!q) {
-    renderPeopleBars(allOtherUsers);
+/* ================= 3. LOAD CHATS TAB ================= */
+async function loadChatsList() {
+  const { data: myMemberships, error } = await supabaseClient
+    .from("conversation_members")
+    .select("conversation_id")
+    .eq("user_id", myId);
+
+  const chatsEl = document.getElementById("chatsList");
+  if (error || !myMemberships || myMemberships.length === 0) {
+    recentChats = [];
+    chatsEl.innerHTML = '<div class="empty-msg">No chats yet. Tap the compose icon above or People below to start one.</div>';
     return;
   }
-  const filtered = allOtherUsers.filter((p) => {
-    const name = (p.display_name || p.username || "").toLowerCase();
-    return name.includes(q);
+
+  const convoIds = myMemberships.map((m) => m.conversation_id);
+
+  const { data: otherMembers } = await supabaseClient
+    .from("conversation_members")
+    .select("conversation_id, user_id")
+    .in("conversation_id", convoIds)
+    .neq("user_id", myId);
+
+  const { data: latestMsgs } = await supabaseClient
+    .from("messages")
+    .select("conversation_id, text, created_at")
+    .in("conversation_id", convoIds)
+    .order("created_at", { ascending: false });
+
+  const lastMsgByConvo = new Map();
+  (latestMsgs || []).forEach((m) => {
+    if (!lastMsgByConvo.has(m.conversation_id)) {
+      lastMsgByConvo.set(m.conversation_id, m);
+    }
   });
-  renderPeopleBars(filtered);
+
+  recentChats = (otherMembers || []).map((m) => {
+    const peer = profilesById.get(m.user_id) || { id: m.user_id, username: "User" };
+    const last = lastMsgByConvo.get(m.conversation_id);
+    return {
+      conversation_id: m.conversation_id,
+      peer,
+      lastText: last?.text || "Tap to open conversation",
+      lastTime: last?.created_at || null
+    };
+  });
+
+  recentChats.sort((a, b) => (b.lastTime || "").localeCompare(a.lastTime || ""));
+  renderChatsList(recentChats);
+}
+
+function renderChatsList(items) {
+  const chatsEl = document.getElementById("chatsList");
+  chatsEl.innerHTML = "";
+
+  if (!items || items.length === 0) {
+    chatsEl.innerHTML = '<div class="empty-msg">No matching chats.</div>';
+    return;
+  }
+
+  items.forEach((item, idx) => {
+    const name = item.peer.display_name || item.peer.username || "User";
+    const row = document.createElement("div");
+    row.className = "chat-row" + (idx === 0 ? " highlighted" : "");
+    row.addEventListener("click", () => startChat(item.peer.id, name));
+
+    const avatarHtml = item.peer.avatar_url
+      ? `<img src="${escapeHtml(item.peer.avatar_url)}" alt="${escapeHtml(name)}">`
+      : escapeHtml(name.charAt(0).toUpperCase());
+
+    row.innerHTML = `
+      <div class="avatar-box">
+        ${avatarHtml}
+        <span class="online-dot"></span>
+      </div>
+      <div class="row-main">
+        <div class="row-top">
+          <div class="row-name">${escapeHtml(name)}</div>
+          <span class="row-time">${escapeHtml(formatShortTime(item.lastTime))}</span>
+        </div>
+        <div class="row-bottom">
+          <div class="row-preview">${escapeHtml(item.lastText)}</div>
+        </div>
+      </div>
+    `;
+    chatsEl.appendChild(row);
+  });
+}
+
+document.getElementById("chatSearchInput").addEventListener("input", (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  if (!q) { renderChatsList(recentChats); return; }
+  renderChatsList(recentChats.filter((c) => {
+    const name = (c.peer.display_name || c.peer.username || "").toLowerCase();
+    return name.includes(q) || (c.lastText || "").toLowerCase().includes(q);
+  }));
 });
 
-/* ================= 3. START / OPEN CHAT ================= */
+document.getElementById("peopleSearchInput").addEventListener("input", (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  const others = allProfiles.filter((p) => p.id !== myId);
+  if (!q) { renderPeopleList(others); return; }
+  renderPeopleList(others.filter((p) => {
+    const name = (p.display_name || p.username || "").toLowerCase();
+    return name.includes(q);
+  }));
+});
+
+/* ================= 4. START OR OPEN CHAT ================= */
 async function startChat(otherUserId, otherUserName) {
   chattingWithName = otherUserName;
+  cancelEdit();
+
+  const peer = profilesById.get(otherUserId);
   document.getElementById("chatHeaderText").innerText = otherUserName;
-  document.getElementById("messages").innerHTML = '<div class="empty-note">Loading messages...</div>';
-  document.body.classList.add("chat-active");
+  const peerAvatarBox = document.getElementById("peerAvatarBox");
+  peerAvatarBox.innerHTML = peer?.avatar_url
+    ? `<img src="${escapeHtml(peer.avatar_url)}" alt="${escapeHtml(otherUserName)}">`
+    : escapeHtml(otherUserName.charAt(0).toUpperCase());
+
+  document.getElementById("messages").innerHTML = '<div class="empty-msg">Loading...</div>';
+  document.getElementById("chatScreen").classList.add("open");
 
   const { data: myMemberships, error: err1 } = await supabaseClient
     .from("conversation_members")
@@ -817,17 +1242,15 @@ async function startChat(otherUserId, otherUserName) {
   if (err1) { alert("Error 1: " + err1.message); return; }
 
   const myConvoIds = (myMemberships || []).map((m) => m.conversation_id);
-
   let found = [];
+
   if (myConvoIds.length > 0) {
-    const { data: matched, error: findErr } = await supabaseClient
+    const { data: matched } = await supabaseClient
       .from("conversation_members")
       .select("conversation_id")
       .eq("user_id", otherUserId)
       .in("conversation_id", myConvoIds)
       .limit(1);
-
-    if (findErr) { alert("Error finding chat: " + findErr.message); return; }
     found = matched || [];
   }
 
@@ -853,29 +1276,46 @@ async function startChat(otherUserId, otherUserName) {
   }
 
   await loadMessages();
-  document.getElementById("msgInput").focus();
 }
 
-/* ================= 4. LOAD & RENDER MESSAGES ================= */
-function appendMessageBubble(m) {
-  const box = document.getElementById("messages");
-  const emptyNote = box.querySelector(".empty-note");
-  if (emptyNote) emptyNote.remove();
+/* ================= 5. RENDER, EDIT & DELETE MESSAGES ================= */
+function createMessageElement(m) {
+  const isMine = m.sender_id === myId;
+  const wrap = document.createElement("div");
+  wrap.className = "msg-wrap " + (isMine ? "mine" : "theirs");
+  wrap.dataset.msgId = m.id;
 
-  const cls = m.sender_id === myId ? "msg mine" : "msg theirs";
-  const div = document.createElement("div");
-  div.className = cls;
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
 
-  const imgHtml = m.image_url
-    ? `<img src="${escapeHtml(m.image_url)}" alt="Shared photo" loading="lazy">`
-    : "";
+  if (m.image_url) {
+    const img = document.createElement("img");
+    img.src = m.image_url;
+    img.alt = "Shared photo";
+    img.loading = "lazy";
+    bubble.appendChild(img);
+  }
+
+  const textNode = document.createElement("div");
+  textNode.className = "bubble-text";
+  textNode.textContent = m.text || "";
+  bubble.appendChild(textNode);
+
+  if (isMine) {
+    bubble.title = "Tap to edit or delete";
+    bubble.addEventListener("click", () => openMsgSheet(m));
+  }
+
+  const meta = document.createElement("div");
+  meta.className = "msg-meta";
   const timeText = m.created_at
     ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     : "";
+  meta.textContent = timeText;
 
-  div.innerHTML = `${imgHtml}<div>${escapeHtml(m.text || "")}</div><div class="msg-time">${escapeHtml(timeText)}</div>`;
-  box.appendChild(div);
-  box.scrollTop = box.scrollHeight;
+  wrap.appendChild(bubble);
+  wrap.appendChild(meta);
+  return wrap;
 }
 
 async function loadMessages() {
@@ -889,31 +1329,107 @@ async function loadMessages() {
   box.innerHTML = "";
 
   if (error) {
-    box.innerHTML = '<div class="empty-note">Error loading messages.</div>';
+    box.innerHTML = '<div class="empty-msg">Error loading messages.</div>';
     return;
   }
   if (!data || data.length === 0) {
-    box.innerHTML = '<div class="empty-note">No messages yet. Say hi to ' + escapeHtml(chattingWithName) + '!</div>';
+    box.innerHTML = '<div class="empty-msg">No messages yet. Say hi to ' + escapeHtml(chattingWithName) + '!</div>';
     return;
   }
 
-  data.forEach(appendMessageBubble);
+  data.forEach((m) => box.appendChild(createMessageElement(m)));
+  box.scrollTop = box.scrollHeight;
 }
 
-/* ================= 5. SEND MESSAGE ================= */
+/* Open Edit/Delete sheet when user presses their own message */
+function openMsgSheet(msg) {
+  selectedMsg = msg;
+  document.getElementById("sheetMsgPreview").textContent = msg.text || "📷 Photo";
+  document.getElementById("sheetEditBtn").style.display = msg.image_url && msg.text === "📷 Photo" ? "none" : "flex";
+  document.getElementById("msgSheet").classList.add("open");
+}
+
+function closeMsgSheet() {
+  document.getElementById("msgSheet").classList.remove("open");
+}
+
+function beginEditSelected() {
+  if (!selectedMsg) return;
+  editingMessageId = selectedMsg.id;
+  const input = document.getElementById("msgInput");
+  input.value = selectedMsg.text || "";
+  document.getElementById("editBanner").classList.add("show");
+  closeMsgSheet();
+  input.focus();
+}
+
+function cancelEdit() {
+  editingMessageId = null;
+  selectedMsg = null;
+  document.getElementById("editBanner").classList.remove("show");
+  document.getElementById("msgInput").value = "";
+}
+
+async function deleteSelectedMessage() {
+  if (!selectedMsg) return;
+  const targetId = selectedMsg.id;
+  closeMsgSheet();
+
+  if (editingMessageId === targetId) cancelEdit();
+
+  const { error } = await supabaseClient
+    .from("messages")
+    .delete()
+    .eq("id", targetId)
+    .eq("sender_id", myId);
+
+  if (error) {
+    alert("Could not delete message: " + error.message);
+    return;
+  }
+
+  const el = document.querySelector(`.msg-wrap[data-msg-id="${targetId}"]`);
+  if (el) el.remove();
+  toast("Message deleted");
+}
+
+/* ================= 6. SEND OR SAVE EDITED MESSAGE ================= */
 async function sendMessage() {
   const input = document.getElementById("msgInput");
   const text = input.value.trim();
   if (!text || !currentConversationId) {
-    alert("Click a person first!");
+    if (!currentConversationId) alert("Click a person first!");
     return;
   }
 
+  /* Save edited text if editing an existing message */
+  if (editingMessageId) {
+    const idToUpdate = editingMessageId;
+    cancelEdit();
+
+    const { error } = await supabaseClient
+      .from("messages")
+      .update({ text })
+      .eq("id", idToUpdate)
+      .eq("sender_id", myId);
+
+    if (error) {
+      alert("Could not edit message: " + error.message);
+      return;
+    }
+
+    const row = document.querySelector(`.msg-wrap[data-msg-id="${idToUpdate}"] .bubble-text`);
+    if (row) row.textContent = text;
+    toast("Message updated");
+    return;
+  }
+
+  /* Otherwise insert a new message */
   input.value = "";
   const { error } = await supabaseClient.from("messages").insert([{
     conversation_id: currentConversationId,
     sender_id: myId,
-    text: text
+    text
   }]);
 
   if (error) {
@@ -928,7 +1444,7 @@ document.getElementById("msgInput").addEventListener("keydown", (e) => {
   }
 });
 
-/* ================= 6. UPLOAD CHAT IMAGE & AVATAR ================= */
+/* ================= 7. IMAGE UPLOAD, AVATAR & PROFILE EDIT ================= */
 async function uploadChatImage(file, conversation_id) {
   const safeName = file.name.replace(/[^A-Za-z0-9._-]/g, "_");
   const fileName = Date.now() + "-" + safeName;
@@ -972,16 +1488,33 @@ async function uploadAvatar(file) {
   if (updateErr) throw updateErr;
 
   await loadPeople();
+  toast("Profile photo updated");
+}
+
+async function editDisplayName() {
+  const current = document.getElementById("profileDisplayName").textContent;
+  const next = prompt("Enter your display name:", current);
+  if (!next || !next.trim()) return;
+
+  const { error } = await supabaseClient
+    .from("profiles")
+    .update({ display_name: next.trim() })
+    .eq("id", myId);
+
+  if (error) {
+    alert("Could not update name: " + error.message);
+    return;
+  }
+  await loadPeople();
+  toast("Profile updated");
 }
 
 document.getElementById("chatImageInput").addEventListener("change", async (e) => {
   const file = e.target.files?.[0];
   e.target.value = "";
-  if (!file || !currentConversationId) {
-    alert("Click a person first!");
-    return;
-  }
+  if (!file || !currentConversationId) return;
   try {
+    toast("Uploading photo…");
     await uploadChatImage(file, currentConversationId);
   } catch (err) {
     alert("Image upload failed: " + err.message);
@@ -993,19 +1526,39 @@ document.getElementById("avatarInput").addEventListener("change", async (e) => {
   e.target.value = "";
   if (!file) return;
   try {
+    toast("Updating photo…");
     await uploadAvatar(file);
   } catch (err) {
     alert("Avatar upload failed: " + err.message);
   }
 });
 
-/* ================= 7. REALTIME LISTENER & LOGOUT ================= */
-function listenForNewMessages() {
-  supabaseClient.channel("swing-drop-chat")
+/* ================= 8. REALTIME SYNC (INSERT, UPDATE, DELETE) ================= */
+function listenForRealtimeChanges() {
+  supabaseClient.channel("swing-drop-realtime")
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (payload) => {
       if (payload.new && payload.new.conversation_id === currentConversationId) {
-        appendMessageBubble(payload.new);
+        const box = document.getElementById("messages");
+        const empty = box.querySelector(".empty-msg");
+        if (empty) empty.remove();
+        box.appendChild(createMessageElement(payload.new));
+        box.scrollTop = box.scrollHeight;
       }
+      loadChatsList();
+    })
+    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, (payload) => {
+      if (payload.new && payload.new.conversation_id === currentConversationId) {
+        const row = document.querySelector(`.msg-wrap[data-msg-id="${payload.new.id}"] .bubble-text`);
+        if (row) row.textContent = payload.new.text || "";
+      }
+      loadChatsList();
+    })
+    .on("postgres_changes", { event: "DELETE", schema: "public", table: "messages" }, (payload) => {
+      if (payload.old?.id) {
+        const el = document.querySelector(`.msg-wrap[data-msg-id="${payload.old.id}"]`);
+        if (el) el.remove();
+      }
+      loadChatsList();
     })
     .subscribe();
 }
