@@ -142,6 +142,17 @@ body{
 
 .list-scroll{ flex:1; overflow-y:auto; }
 
+.list-section-label{
+  padding:12px 20px 6px;
+  font-size:11.5px;
+  font-weight:800;
+  letter-spacing:.7px;
+  text-transform:uppercase;
+  color:var(--muted);
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+}
+
 .chat-row{
   display:flex;
   align-items:center;
@@ -285,15 +296,16 @@ body{
 .chat-peer-avatar img{ width:100%; height:100%; object-fit:cover; }
 .chat-peer-name{ font-size:16.5px; font-weight:700; display:flex; align-items:center; gap:6px; }
 .chat-peer-name .dot{ width:8px; height:8px; border-radius:50%; background:var(--online); }
-.chat-peer-status{ font-size:12px; color:var(--muted); }
+.chat-peer-status{ font-size:12px; color:var(--muted); transition:color .2s; }
+.chat-peer-status.typing{ color:var(--online); font-weight:700; }
 
 .messages-scroll{
   flex:1; overflow-y:auto; padding:14px 16px;
   display:flex; flex-direction:column; gap:8px;
 }
-.empty-msg{ margin:auto; text-align:center; color:var(--muted); font-size:14px; padding:16px 20px; }
+.empty-msg{ margin:auto; text-align:center; color:var(--muted); font-size:14px; padding:24px 20px; line-height:1.45; }
 
-.msg-wrap{ display:flex; flex-direction:column; max-width:78%; }
+.msg-wrap{ display:flex; flex-direction:column; max-width:80%; }
 .msg-wrap.mine{ align-self:flex-end; align-items:flex-end; }
 .msg-wrap.theirs{ align-self:flex-start; align-items:flex-start; }
 
@@ -314,7 +326,38 @@ body{
   display:block; max-width:230px; max-height:270px; width:100%;
   object-fit:cover; border-radius:12px; margin-bottom:6px;
 }
+.voice-player{
+  width:225px;
+  height:36px;
+  display:block;
+  margin-bottom:2px;
+  border-radius:18px;
+}
 .msg-meta{ font-size:10.5px; color:var(--muted); margin-top:3px; padding:0 6px; }
+
+.typing-pill{
+  display:none;
+  align-self:flex-start;
+  align-items:center;
+  gap:6px;
+  padding:8px 14px;
+  border-radius:18px;
+  border-bottom-left-radius:6px;
+  background:var(--bubble-in);
+  color:var(--muted);
+  font-size:13px;
+  font-weight:600;
+  margin:0 16px 8px;
+}
+.typing-pill.show{ display:inline-flex; }
+.typing-dots{ display:inline-flex; gap:3px; }
+.typing-dots span{
+  width:5px; height:5px; border-radius:50%; background:var(--muted);
+  animation:blink 1.2s infinite both;
+}
+.typing-dots span:nth-child(2){ animation-delay:.2s; }
+.typing-dots span:nth-child(3){ animation-delay:.4s; }
+@keyframes blink{ 0%,80%,100%{ opacity:.25; transform:scale(.85); } 40%{ opacity:1; transform:scale(1.1); } }
 
 .edit-banner{
   display:none; align-items:center; justify-content:space-between;
@@ -335,19 +378,50 @@ body{
   display:grid; place-items:center; cursor:pointer; flex-shrink:0;
 }
 .composer-pill{
-  flex:1; display:flex; align-items:center; gap:8px;
+  flex:1; display:flex; align-items:center; gap:6px;
   padding:6px 10px 6px 14px; border-radius:999px;
   border:1px solid var(--border); background:var(--app-bg);
 }
 .composer-pill input{
-  flex:1; border:0; background:transparent; color:var(--text); font-size:15px; outline:none;
+  flex:1; border:0; background:transparent; color:var(--text); font-size:15px; outline:none; min-width:0;
 }
 .composer-pill input::placeholder{ color:var(--muted); }
-.cam-btn{ border:0; background:transparent; color:var(--blue-msg); display:grid; place-items:center; cursor:pointer; padding:4px; }
+.cam-btn, .mic-btn{
+  border:0; background:transparent; color:var(--blue-msg);
+  display:grid; place-items:center; cursor:pointer; padding:4px; border-radius:50%;
+}
+.mic-btn:hover, .cam-btn:hover{ background:var(--row-active); }
 .send-circle{
   width:34px; height:34px; border-radius:50%; border:0;
   background:var(--blue-msg); color:#fff; font-size:15px; font-weight:800;
   display:grid; place-items:center; cursor:pointer; flex-shrink:0;
+}
+
+.rec-bar{
+  display:none;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  width:100%;
+}
+.rec-bar.show{ display:flex; }
+.rec-status{
+  display:flex; align-items:center; gap:8px;
+  font-size:14px; font-weight:700; color:var(--danger);
+}
+.rec-dot{
+  width:10px; height:10px; border-radius:50%; background:var(--danger);
+  animation:pulseRec 1s infinite ease-in-out;
+}
+@keyframes pulseRec{ 0%,100%{ opacity:1; } 50%{ opacity:.3; } }
+.rec-actions{ display:flex; align-items:center; gap:8px; }
+.rec-cancel{
+  border:1px solid var(--border); background:var(--surface); color:var(--muted);
+  padding:8px 14px; border-radius:999px; font-size:13px; font-weight:700; cursor:pointer;
+}
+.rec-send{
+  border:0; background:var(--blue-msg); color:#fff;
+  padding:8px 16px; border-radius:999px; font-size:13px; font-weight:700; cursor:pointer;
 }
 
 .sheet-backdrop{
@@ -387,12 +461,12 @@ body{
 
 <div class="app-frame">
 
-  <!-- ==================== TAB 1: CHATS ==================== -->
+  <!-- ==================== TAB 1: CHATS & SEARCH DISCOVERY ==================== -->
   <section class="tab-view active" id="tabChats">
     <div class="page-header">
       <h1 class="page-title">Chats</h1>
       <div class="header-actions">
-        <button class="icon-circle" type="button" title="New Chat" onclick="switchNav('people')">
+        <button class="icon-circle" type="button" title="Find someone" onclick="document.getElementById('chatSearchInput').focus()">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
@@ -409,7 +483,7 @@ body{
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
         </svg>
-        <input type="search" id="chatSearchInput" placeholder="Search chats...">
+        <input type="search" id="chatSearchInput" placeholder="Search chats or find people by name/@username...">
       </div>
     </div>
 
@@ -418,32 +492,7 @@ body{
     </div>
   </section>
 
-  <!-- ==================== TAB 2: PEOPLE ==================== -->
-  <section class="tab-view" id="tabPeople">
-    <div class="page-header">
-      <h1 class="page-title">People</h1>
-      <div class="header-actions">
-        <button class="icon-circle" type="button" title="Toggle Theme" onclick="toggleTheme()">
-          <span id="peopleThemeIcon">🌙</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="search-box">
-      <div class="search-inner">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-        <input type="search" id="peopleSearchInput" placeholder="Search people...">
-      </div>
-    </div>
-
-    <div class="list-scroll" id="peopleList">
-      <div class="empty-msg">Loading people...</div>
-    </div>
-  </section>
-
-  <!-- ==================== TAB 3: PROFILE & SETTINGS ==================== -->
+  <!-- ==================== TAB 2: PROFILE & SETTINGS ==================== -->
   <section class="tab-view" id="tabProfile">
     <div class="profile-header">
       <button class="chat-back" type="button" onclick="switchNav('chats')">‹</button>
@@ -511,15 +560,6 @@ body{
       </svg>
       <span>Chats</span>
     </button>
-    <button class="nav-btn" id="navPeople" type="button" onclick="switchNav('people')">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-        <circle cx="9" cy="7" r="4"/>
-        <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-      </svg>
-      <span>People</span>
-    </button>
     <button class="nav-btn" id="navProfile" type="button" onclick="switchNav('profile')">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
@@ -540,7 +580,7 @@ body{
             <span id="chatHeaderText">Chat</span>
             <span class="dot"></span>
           </div>
-          <div class="chat-peer-status">Active now • Tap your message to edit/delete</div>
+          <div class="chat-peer-status" id="chatPeerStatus">Active now • Tap your message to edit/delete</div>
         </div>
       </div>
     </div>
@@ -549,26 +589,54 @@ body{
       <div class="empty-msg">Loading messages...</div>
     </div>
 
+    <div class="typing-pill" id="typingPill">
+      <span id="typingPillText">Typing</span>
+      <span class="typing-dots"><span></span><span></span><span></span></span>
+    </div>
+
     <div class="edit-banner" id="editBanner">
       <span>✏️ Editing message</span>
       <button class="edit-cancel" type="button" onclick="cancelEdit()">Cancel</button>
     </div>
 
     <div class="composer-bar">
-      <button class="plus-circle" type="button" title="Add photo" onclick="document.getElementById('chatImageInput').click()">+</button>
-      <input type="file" id="chatImageInput" accept="image/*" hidden>
+      <!-- Normal composer -->
+      <div id="normalComposer" style="display:flex;align-items:center;gap:8px;width:100%;">
+        <button class="plus-circle" type="button" title="Add photo" onclick="document.getElementById('chatImageInput').click()">+</button>
+        <input type="file" id="chatImageInput" accept="image/*" hidden>
 
-      <div class="composer-pill">
-        <input id="msgInput" type="text" placeholder="Message" autocomplete="off">
-        <button class="cam-btn" type="button" title="Send photo" onclick="document.getElementById('chatImageInput').click()">
-          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
-            <circle cx="12" cy="13" r="4"/>
-          </svg>
-        </button>
+        <div class="composer-pill">
+          <input id="msgInput" type="text" placeholder="Message" autocomplete="off">
+          <button class="cam-btn" type="button" title="Send photo" onclick="document.getElementById('chatImageInput').click()">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+          </button>
+          <button class="mic-btn" type="button" title="Record voice note" onclick="startVoiceRecording()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+          </button>
+        </div>
+
+        <button class="send-circle" type="button" title="Send" onclick="sendMessage()">➤</button>
       </div>
 
-      <button class="send-circle" type="button" title="Send" onclick="sendMessage()">➤</button>
+      <!-- Active voice recording bar -->
+      <div class="rec-bar" id="recBar">
+        <div class="rec-status">
+          <span class="rec-dot"></span>
+          <span>Recording <span id="recTimer">0:00</span></span>
+        </div>
+        <div class="rec-actions">
+          <button class="rec-cancel" type="button" onclick="stopVoiceRecording(false)">Cancel</button>
+          <button class="rec-send" type="button" onclick="stopVoiceRecording(true)">Send</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -603,54 +671,46 @@ let swRegistration = null;
 let selectedMsg = null;
 let editingMessageId = null;
 
+/* Typing indicator state */
+let typingChannel = null;
+let lastTypingBroadcast = 0;
+let peerTypingTimeout = null;
+
+/* Voice recording state */
+let mediaRecorder = null;
+let audioChunks = [];
+let recStream = null;
+let recTimerInterval = null;
+let recSeconds = 0;
+let shouldSendRecording = false;
+
 /* ================= CHROME / SERVICE WORKER ALERTS ================= */
 function updateNotifBadge() {
   const badge = document.getElementById("notifStatusBadge");
   if (!badge) return;
-  if (!("Notification" in window)) {
-    badge.textContent = "Unsupported";
-    return;
-  }
-  if (Notification.permission === "granted") {
-    badge.textContent = "Enabled ✓";
-  } else if (Notification.permission === "denied") {
-    badge.textContent = "Blocked in Chrome";
-  } else {
-    badge.textContent = "Tap to Enable";
-  }
+  if (!("Notification" in window)) { badge.textContent = "Unsupported"; return; }
+  if (Notification.permission === "granted") badge.textContent = "Enabled ✓";
+  else if (Notification.permission === "denied") badge.textContent = "Blocked in Chrome";
+  else badge.textContent = "Tap to Enable";
 }
 
 async function registerServiceWorker() {
   if ("serviceWorker" in navigator) {
-    try {
-      swRegistration = await navigator.serviceWorker.register("./sw.js");
-    } catch (e) {
-      /* Service worker registration failed */
-    }
+    try { swRegistration = await navigator.serviceWorker.register("./sw.js"); } catch (e) {}
   }
   updateNotifBadge();
 }
 
 async function requestChromeAlertPermission() {
-  if (!("Notification" in window)) {
-    toast("Chrome notifications are not supported on this device");
-    return;
-  }
+  if (!("Notification" in window)) { toast("Chrome notifications are not supported on this device"); return; }
   if (Notification.permission === "granted") {
-    updateNotifBadge();
-    toast("Chrome background alerts already enabled");
-    return;
+    updateNotifBadge(); toast("Chrome background alerts already enabled"); return;
   }
   const perm = await Notification.requestPermission();
   updateNotifBadge();
-  if (perm === "granted") {
-    toast("Chrome alerts enabled");
-  } else {
-    toast("Allow notifications in Chrome Site Settings for alerts");
-  }
+  toast(perm === "granted" ? "Chrome alerts enabled" : "Allow notifications in Chrome Site Settings for alerts");
 }
 
-/* Request permission automatically on first tap anywhere on the page */
 document.addEventListener("pointerdown", function onFirstTap() {
   document.removeEventListener("pointerdown", onFirstTap);
   if ("Notification" in window && Notification.permission === "default") {
@@ -660,26 +720,13 @@ document.addEventListener("pointerdown", function onFirstTap() {
 
 async function triggerSwingDropAlert() {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
-
   const title = "incoming swingdrop alert";
-  const options = {
-    body: "incoming swingdrop alert",
-    tag: "swingdrop-incoming-" + Date.now(),
-    renotify: true
-  };
-
+  const options = { body: "incoming swingdrop alert", tag: "swingdrop-incoming-" + Date.now(), renotify: true };
   try {
-    if (swRegistration && swRegistration.showNotification) {
-      await swRegistration.showNotification(title, options);
-    } else if (navigator.serviceWorker && navigator.serviceWorker.ready) {
-      const reg = await navigator.serviceWorker.ready;
-      await reg.showNotification(title, options);
-    } else {
-      new Notification(title, options);
-    }
-  } catch (e) {
-    try { new Notification(title, options); } catch (_) {}
-  }
+    if (swRegistration && swRegistration.showNotification) await swRegistration.showNotification(title, options);
+    else if (navigator.serviceWorker && navigator.serviceWorker.ready) (await navigator.serviceWorker.ready).showNotification(title, options);
+    else new Notification(title, options);
+  } catch (e) { try { new Notification(title, options); } catch (_) {} }
 }
 
 /* ================= THEME ================= */
@@ -688,19 +735,16 @@ function applyTheme(theme) {
   localStorage.setItem("swingdrop_theme", theme);
   const isDark = theme === "dark";
   document.getElementById("topThemeIcon").textContent = isDark ? "☀️" : "🌙";
-  document.getElementById("peopleThemeIcon").textContent = isDark ? "☀️" : "🌙";
   document.getElementById("darkModeSwitch").classList.toggle("on", isDark);
 }
-
 function toggleTheme() {
-  const current = document.documentElement.getAttribute("data-theme") || "light";
-  applyTheme(current === "dark" ? "light" : "dark");
+  applyTheme((document.documentElement.getAttribute("data-theme") || "light") === "dark" ? "light" : "dark");
 }
 applyTheme(localStorage.getItem("swingdrop_theme") || "light");
 
 /* ================= NAVIGATION ================= */
 function switchNav(tab) {
-  ["chats", "people", "profile"].forEach((t) => {
+  ["chats", "profile"].forEach((t) => {
     const cap = t.charAt(0).toUpperCase() + t.slice(1);
     document.getElementById("tab" + cap).classList.toggle("active", t === tab);
     document.getElementById("nav" + cap).classList.toggle("active", t === tab);
@@ -708,6 +752,8 @@ function switchNav(tab) {
 }
 
 function closeChatScreen() {
+  if (mediaRecorder && mediaRecorder.state === "recording") stopVoiceRecording(false);
+  leaveTypingChannel();
   document.getElementById("chatScreen").classList.remove("open");
   cancelEdit();
   currentConversationId = null;
@@ -741,15 +787,19 @@ function formatShortTime(iso) {
   return d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
+function formatDuration(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
 function updateProfileCard(me) {
   const name = me?.display_name || me?.username || myEmail || "User";
   document.getElementById("profileDisplayName").textContent = name;
   document.getElementById("profileEmailText").textContent = myEmail || "Swing Drop Member";
-
   const img = document.getElementById("profileAvatarImg");
   const letter = document.getElementById("profileAvatarLetter");
   letter.textContent = name.charAt(0).toUpperCase();
-
   if (me?.avatar_url) {
     img.src = me.avatar_url + (me.avatar_url.includes("?") ? "&" : "?") + "t=" + Date.now();
     img.style.display = "block";
@@ -764,86 +814,38 @@ function updateProfileCard(me) {
 async function checkLogin() {
   await registerServiceWorker();
   const { data: { session }, error } = await supabaseClient.auth.getSession();
-  if (error || !session) {
-    window.location.href = "index.html";
-    return;
-  }
+  if (error || !session) { window.location.href = "index.html"; return; }
   myId = session.user.id;
   myEmail = session.user.email || "";
-  await loadPeople();
+  await loadProfilesCache();
   await loadChatsList();
   listenForRealtimeChanges();
 }
 
-/* ================= 2. LOAD PEOPLE ================= */
-async function loadPeople() {
-  const { data: people, error } = await supabaseClient
+/* ================= 2. LOAD PROFILES CACHE (HIDDEN UNTIL SEARCHED) ================= */
+async function loadProfilesCache() {
+  const { data: people } = await supabaseClient
     .from("profiles")
     .select("id, username, display_name, avatar_url")
     .order("username", { ascending: true });
 
-  if (error || !people) {
-    document.getElementById("peopleList").innerHTML = '<div class="empty-msg">Failed to load people.</div>';
-    return;
-  }
-
+  if (!people) return;
   allProfiles = people;
   profilesById.clear();
   people.forEach((p) => profilesById.set(p.id, p));
-
   updateProfileCard(profilesById.get(myId));
-  renderPeopleList(people.filter((p) => p.id !== myId));
 }
 
-function renderPeopleList(users) {
-  const listEl = document.getElementById("peopleList");
-  listEl.innerHTML = "";
-
-  if (!users || users.length === 0) {
-    listEl.innerHTML = '<div class="empty-msg">No other users found.</div>';
-    return;
-  }
-
-  users.forEach((p) => {
-    const name = p.display_name || p.username || "User";
-    const row = document.createElement("div");
-    row.className = "chat-row";
-    row.addEventListener("click", () => startChat(p.id, name));
-
-    const avatarHtml = p.avatar_url
-      ? `<img src="${escapeHtml(p.avatar_url)}" alt="${escapeHtml(name)}">`
-      : escapeHtml(name.charAt(0).toUpperCase());
-
-    row.innerHTML = `
-      <div class="avatar-box">
-        ${avatarHtml}
-        <span class="online-dot"></span>
-      </div>
-      <div class="row-main">
-        <div class="row-top">
-          <div class="row-name">${escapeHtml(name)}</div>
-          <span class="start-tag">Message</span>
-        </div>
-        <div class="row-bottom">
-          <div class="row-preview">@${escapeHtml(p.username || "user")}</div>
-        </div>
-      </div>
-    `;
-    listEl.appendChild(row);
-  });
-}
-
-/* ================= 3. LOAD CHATS TAB ================= */
+/* ================= 3. LOAD CHATS & SEARCH-ONLY PEOPLE DISCOVERY ================= */
 async function loadChatsList() {
   const { data: myMemberships, error } = await supabaseClient
     .from("conversation_members")
     .select("conversation_id")
     .eq("user_id", myId);
 
-  const chatsEl = document.getElementById("chatsList");
   if (error || !myMemberships || myMemberships.length === 0) {
     recentChats = [];
-    chatsEl.innerHTML = '<div class="empty-msg">No chats yet. Tap the compose icon above or People below to start one.</div>';
+    renderChatsAndSearch(document.getElementById("chatSearchInput").value.trim().toLowerCase());
     return;
   }
 
@@ -863,9 +865,7 @@ async function loadChatsList() {
 
   const lastMsgByConvo = new Map();
   (latestMsgs || []).forEach((m) => {
-    if (!lastMsgByConvo.has(m.conversation_id)) {
-      lastMsgByConvo.set(m.conversation_id, m);
-    }
+    if (!lastMsgByConvo.has(m.conversation_id)) lastMsgByConvo.set(m.conversation_id, m);
   });
 
   recentChats = (otherMembers || []).map((m) => {
@@ -880,70 +880,122 @@ async function loadChatsList() {
   });
 
   recentChats.sort((a, b) => (b.lastTime || "").localeCompare(a.lastTime || ""));
-  renderChatsList(recentChats);
+  renderChatsAndSearch(document.getElementById("chatSearchInput").value.trim().toLowerCase());
 }
 
-function renderChatsList(items) {
+function renderChatsAndSearch(query) {
   const chatsEl = document.getElementById("chatsList");
   chatsEl.innerHTML = "";
 
-  if (!items || items.length === 0) {
-    chatsEl.innerHTML = '<div class="empty-msg">No matching chats.</div>';
+  // When NOT searching: show only existing chats
+  if (!query) {
+    if (recentChats.length === 0) {
+      chatsEl.innerHTML = '<div class="empty-msg">No chats yet.<br>Use the search bar above to discover and message someone.</div>';
+      return;
+    }
+    recentChats.forEach((item, idx) => chatsEl.appendChild(buildChatRow(item, idx === 0)));
     return;
   }
 
-  items.forEach((item, idx) => {
-    const name = item.peer.display_name || item.peer.username || "User";
-    const row = document.createElement("div");
-    row.className = "chat-row" + (idx === 0 ? " highlighted" : "");
-    row.addEventListener("click", () => startChat(item.peer.id, name));
-
-    const avatarHtml = item.peer.avatar_url
-      ? `<img src="${escapeHtml(item.peer.avatar_url)}" alt="${escapeHtml(name)}">`
-      : escapeHtml(name.charAt(0).toUpperCase());
-
-    row.innerHTML = `
-      <div class="avatar-box">
-        ${avatarHtml}
-        <span class="online-dot"></span>
-      </div>
-      <div class="row-main">
-        <div class="row-top">
-          <div class="row-name">${escapeHtml(name)}</div>
-          <span class="row-time">${escapeHtml(formatShortTime(item.lastTime))}</span>
-        </div>
-        <div class="row-bottom">
-          <div class="row-preview">${escapeHtml(item.lastText)}</div>
-        </div>
-      </div>
-    `;
-    chatsEl.appendChild(row);
+  // When searching: filter existing chats + discover matching users
+  const matchedChats = recentChats.filter((c) => {
+    const name = (c.peer.display_name || "").toLowerCase();
+    const uname = (c.peer.username || "").toLowerCase();
+    return name.includes(query) || uname.includes(query) || (c.lastText || "").toLowerCase().includes(query);
   });
+
+  const existingPeerIds = new Set(recentChats.map((c) => c.peer.id));
+  const discoveredPeople = allProfiles.filter((p) => {
+    if (p.id === myId || existingPeerIds.has(p.id)) return false;
+    const name = (p.display_name || "").toLowerCase();
+    const uname = (p.username || "").toLowerCase();
+    return name.includes(query) || uname.includes(query);
+  });
+
+  if (matchedChats.length === 0 && discoveredPeople.length === 0) {
+    chatsEl.innerHTML = '<div class="empty-msg">No chats or people matched "' + escapeHtml(query) + '".</div>';
+    return;
+  }
+
+  if (matchedChats.length > 0) {
+    const lbl = document.createElement("div");
+    lbl.className = "list-section-label";
+    lbl.textContent = "Your Chats";
+    chatsEl.appendChild(lbl);
+    matchedChats.forEach((item) => chatsEl.appendChild(buildChatRow(item, false)));
+  }
+
+  if (discoveredPeople.length > 0) {
+    const lbl = document.createElement("div");
+    lbl.className = "list-section-label";
+    lbl.textContent = "Discover People";
+    chatsEl.appendChild(lbl);
+
+    discoveredPeople.forEach((p) => {
+      const name = p.display_name || p.username || "User";
+      const row = document.createElement("div");
+      row.className = "chat-row";
+      row.addEventListener("click", () => {
+        document.getElementById("chatSearchInput").value = "";
+        renderChatsAndSearch("");
+        startChat(p.id, name);
+      });
+
+      const avatarHtml = p.avatar_url
+        ? `<img src="${escapeHtml(p.avatar_url)}" alt="${escapeHtml(name)}">`
+        : escapeHtml(name.charAt(0).toUpperCase());
+
+      row.innerHTML = `
+        <div class="avatar-box">${avatarHtml}<span class="online-dot"></span></div>
+        <div class="row-main">
+          <div class="row-top">
+            <div class="row-name">${escapeHtml(name)}</div>
+            <span class="start-tag">Message</span>
+          </div>
+          <div class="row-bottom">
+            <div class="row-preview">@${escapeHtml(p.username || "user")}</div>
+          </div>
+        </div>
+      `;
+      chatsEl.appendChild(row);
+    });
+  }
+}
+
+function buildChatRow(item, highlight) {
+  const name = item.peer.display_name || item.peer.username || "User";
+  const row = document.createElement("div");
+  row.className = "chat-row" + (highlight ? " highlighted" : "");
+  row.addEventListener("click", () => startChat(item.peer.id, name));
+
+  const avatarHtml = item.peer.avatar_url
+    ? `<img src="${escapeHtml(item.peer.avatar_url)}" alt="${escapeHtml(name)}">`
+    : escapeHtml(name.charAt(0).toUpperCase());
+
+  row.innerHTML = `
+    <div class="avatar-box">${avatarHtml}<span class="online-dot"></span></div>
+    <div class="row-main">
+      <div class="row-top">
+        <div class="row-name">${escapeHtml(name)}</div>
+        <span class="row-time">${escapeHtml(formatShortTime(item.lastTime))}</span>
+      </div>
+      <div class="row-bottom">
+        <div class="row-preview">${escapeHtml(item.lastText)}</div>
+      </div>
+    </div>
+  `;
+  return row;
 }
 
 document.getElementById("chatSearchInput").addEventListener("input", (e) => {
-  const q = e.target.value.trim().toLowerCase();
-  if (!q) { renderChatsList(recentChats); return; }
-  renderChatsList(recentChats.filter((c) => {
-    const name = (c.peer.display_name || c.peer.username || "").toLowerCase();
-    return name.includes(q) || (c.lastText || "").toLowerCase().includes(q);
-  }));
+  renderChatsAndSearch(e.target.value.trim().toLowerCase());
 });
 
-document.getElementById("peopleSearchInput").addEventListener("input", (e) => {
-  const q = e.target.value.trim().toLowerCase();
-  const others = allProfiles.filter((p) => p.id !== myId);
-  if (!q) { renderPeopleList(others); return; }
-  renderPeopleList(others.filter((p) => {
-    const name = (p.display_name || p.username || "").toLowerCase();
-    return name.includes(q);
-  }));
-});
-
-/* ================= 4. START OR OPEN CHAT ================= */
+/* ================= 4. START OR OPEN CHAT + TYPING CHANNEL ================= */
 async function startChat(otherUserId, otherUserName) {
   chattingWithName = otherUserName;
   cancelEdit();
+  setPeerTypingUI(false);
 
   const peer = profilesById.get(otherUserId);
   document.getElementById("chatHeaderText").innerText = otherUserName;
@@ -985,18 +1037,74 @@ async function startChat(otherUserId, otherUserName) {
       .single();
 
     if (err2) { alert("Could not create conversation: " + err2.message); return; }
-
     currentConversationId = newConvo.id;
 
     const { error: err3 } = await supabaseClient.from("conversation_members").insert([
       { conversation_id: currentConversationId, user_id: myId },
       { conversation_id: currentConversationId, user_id: otherUserId }
     ]);
-
     if (err3) { alert("Could not add members: " + err3.message); return; }
   }
 
+  joinTypingChannel(currentConversationId);
   await loadMessages();
+}
+
+function leaveTypingChannel() {
+  if (typingChannel) {
+    supabaseClient.removeChannel(typingChannel);
+    typingChannel = null;
+  }
+  clearTimeout(peerTypingTimeout);
+  setPeerTypingUI(false);
+}
+
+function joinTypingChannel(convoId) {
+  leaveTypingChannel();
+  typingChannel = supabaseClient.channel("typing-" + convoId, {
+    config: { broadcast: { self: false } }
+  });
+
+  typingChannel
+    .on("broadcast", { event: "typing" }, (payload) => {
+      if (payload?.payload?.userId && payload.payload.userId !== myId) {
+        setPeerTypingUI(Boolean(payload.payload.isTyping));
+        clearTimeout(peerTypingTimeout);
+        if (payload.payload.isTyping) {
+          peerTypingTimeout = setTimeout(() => setPeerTypingUI(false), 3000);
+        }
+      }
+    })
+    .subscribe();
+}
+
+function emitTyping(isTyping) {
+  if (!typingChannel || !myId) return;
+  const now = Date.now();
+  if (isTyping && now - lastTypingBroadcast < 1200) return;
+  lastTypingBroadcast = now;
+  typingChannel.send({
+    type: "broadcast",
+    event: "typing",
+    payload: { userId: myId, isTyping }
+  });
+}
+
+function setPeerTypingUI(isTyping) {
+  const statusEl = document.getElementById("chatPeerStatus");
+  const pill = document.getElementById("typingPill");
+  const pillText = document.getElementById("typingPillText");
+
+  if (isTyping) {
+    statusEl.textContent = "Typing...";
+    statusEl.classList.add("typing");
+    pillText.textContent = `${chattingWithName} is typing`;
+    pill.classList.add("show");
+  } else {
+    statusEl.textContent = "Active now • Tap your message to edit/delete";
+    statusEl.classList.remove("typing");
+    pill.classList.remove("show");
+  }
 }
 
 /* ================= 5. RENDER, EDIT & DELETE MESSAGES ================= */
@@ -1017,10 +1125,27 @@ function createMessageElement(m) {
     bubble.appendChild(img);
   }
 
-  const textNode = document.createElement("div");
-  textNode.className = "bubble-text";
-  textNode.textContent = m.text || "";
-  bubble.appendChild(textNode);
+  if (m.audio_url) {
+    const audio = document.createElement("audio");
+    audio.controls = true;
+    audio.preload = "metadata";
+    audio.src = m.audio_url;
+    audio.className = "voice-player";
+    audio.addEventListener("click", (e) => e.stopPropagation());
+    bubble.appendChild(audio);
+  }
+
+  if (m.text && (!m.audio_url || m.text !== "🎤 Voice note")) {
+    const textNode = document.createElement("div");
+    textNode.className = "bubble-text";
+    textNode.textContent = m.text;
+    bubble.appendChild(textNode);
+  } else if (!m.audio_url) {
+    const textNode = document.createElement("div");
+    textNode.className = "bubble-text";
+    textNode.textContent = m.text || "";
+    bubble.appendChild(textNode);
+  }
 
   if (isMine) {
     bubble.title = "Tap to edit or delete";
@@ -1029,10 +1154,9 @@ function createMessageElement(m) {
 
   const meta = document.createElement("div");
   meta.className = "msg-meta";
-  const timeText = m.created_at
+  meta.textContent = m.created_at
     ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     : "";
-  meta.textContent = timeText;
 
   wrap.appendChild(bubble);
   wrap.appendChild(meta);
@@ -1049,29 +1173,24 @@ async function loadMessages() {
   const box = document.getElementById("messages");
   box.innerHTML = "";
 
-  if (error) {
-    box.innerHTML = '<div class="empty-msg">Error loading messages.</div>';
-    return;
-  }
+  if (error) { box.innerHTML = '<div class="empty-msg">Error loading messages.</div>'; return; }
   if (!data || data.length === 0) {
     box.innerHTML = '<div class="empty-msg">No messages yet. Say hi to ' + escapeHtml(chattingWithName) + '!</div>';
     return;
   }
-
   data.forEach((m) => box.appendChild(createMessageElement(m)));
   box.scrollTop = box.scrollHeight;
 }
 
 function openMsgSheet(msg) {
   selectedMsg = msg;
-  document.getElementById("sheetMsgPreview").textContent = msg.text || "📷 Photo";
-  document.getElementById("sheetEditBtn").style.display = msg.image_url && msg.text === "📷 Photo" ? "none" : "flex";
+  document.getElementById("sheetMsgPreview").textContent = msg.text || (msg.audio_url ? "🎤 Voice note" : "📷 Photo");
+  const hideEdit = (msg.image_url && msg.text === "📷 Photo") || Boolean(msg.audio_url);
+  document.getElementById("sheetEditBtn").style.display = hideEdit ? "none" : "flex";
   document.getElementById("msgSheet").classList.add("open");
 }
 
-function closeMsgSheet() {
-  document.getElementById("msgSheet").classList.remove("open");
-}
+function closeMsgSheet() { document.getElementById("msgSheet").classList.remove("open"); }
 
 function beginEditSelected() {
   if (!selectedMsg) return;
@@ -1094,49 +1213,31 @@ async function deleteSelectedMessage() {
   if (!selectedMsg) return;
   const targetId = selectedMsg.id;
   closeMsgSheet();
-
   if (editingMessageId === targetId) cancelEdit();
 
-  const { error } = await supabaseClient
-    .from("messages")
-    .delete()
-    .eq("id", targetId)
-    .eq("sender_id", myId);
-
-  if (error) {
-    alert("Could not delete message: " + error.message);
-    return;
-  }
-
+  const { error } = await supabaseClient.from("messages").delete().eq("id", targetId).eq("sender_id", myId);
+  if (error) { alert("Could not delete message: " + error.message); return; }
   const el = document.querySelector(`.msg-wrap[data-msg-id="${targetId}"]`);
   if (el) el.remove();
   toast("Message deleted");
 }
 
-/* ================= 6. SEND OR SAVE EDITED MESSAGE ================= */
+/* ================= 6. SEND / EDIT MESSAGE + TYPING TRIGGER ================= */
 async function sendMessage() {
   const input = document.getElementById("msgInput");
   const text = input.value.trim();
   if (!text || !currentConversationId) {
-    if (!currentConversationId) alert("Click a person first!");
+    if (!currentConversationId) alert("Open a chat first!");
     return;
   }
+
+  emitTyping(false);
 
   if (editingMessageId) {
     const idToUpdate = editingMessageId;
     cancelEdit();
-
-    const { error } = await supabaseClient
-      .from("messages")
-      .update({ text })
-      .eq("id", idToUpdate)
-      .eq("sender_id", myId);
-
-    if (error) {
-      alert("Could not edit message: " + error.message);
-      return;
-    }
-
+    const { error } = await supabaseClient.from("messages").update({ text }).eq("id", idToUpdate).eq("sender_id", myId);
+    if (error) { alert("Could not edit message: " + error.message); return; }
     const row = document.querySelector(`.msg-wrap[data-msg-id="${idToUpdate}"] .bubble-text`);
     if (row) row.textContent = text;
     toast("Message updated");
@@ -1149,63 +1250,136 @@ async function sendMessage() {
     sender_id: myId,
     text
   }]);
+  if (error) alert("Failed to send: " + error.message);
+}
 
-  if (error) {
-    alert("Failed to send: " + error.message);
+const msgInputEl = document.getElementById("msgInput");
+msgInputEl.addEventListener("input", () => {
+  emitTyping(msgInputEl.value.trim().length > 0);
+});
+msgInputEl.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); sendMessage(); }
+});
+
+/* ================= 7. VOICE NOTES ================= */
+async function startVoiceRecording() {
+  if (!currentConversationId) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    toast("Voice recording is not supported in this browser");
+    return;
+  }
+
+  try {
+    recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    shouldSendRecording = false;
+
+    const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm"
+      : MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "";
+
+    mediaRecorder = mimeType ? new MediaRecorder(recStream, { mimeType }) : new MediaRecorder(recStream);
+
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) audioChunks.push(e.data);
+    };
+
+    mediaRecorder.onstop = async () => {
+      const tracks = recStream ? recStream.getTracks() : [];
+      tracks.forEach((t) => t.stop());
+      recStream = null;
+      clearInterval(recTimerInterval);
+      toggleRecordingUI(false);
+
+      if (!shouldSendRecording || audioChunks.length === 0) return;
+
+      const finalType = mediaRecorder.mimeType || "audio/webm";
+      const ext = finalType.includes("mp4") ? "m4a" : "webm";
+      const blob = new Blob(audioChunks, { type: finalType });
+      await uploadVoiceNote(blob, ext, finalType);
+    };
+
+    mediaRecorder.start();
+    recSeconds = 0;
+    document.getElementById("recTimer").textContent = "0:00";
+    toggleRecordingUI(true);
+
+    recTimerInterval = setInterval(() => {
+      recSeconds += 1;
+      document.getElementById("recTimer").textContent = formatDuration(recSeconds);
+    }, 1000);
+  } catch (err) {
+    toast("Microphone permission denied");
   }
 }
 
-document.getElementById("msgInput").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    e.preventDefault();
-    sendMessage();
+function stopVoiceRecording(sendIt) {
+  shouldSendRecording = sendIt;
+  if (mediaRecorder && mediaRecorder.state === "recording") {
+    mediaRecorder.stop();
+  } else {
+    clearInterval(recTimerInterval);
+    toggleRecordingUI(false);
   }
-});
+}
 
-/* ================= 7. IMAGE UPLOAD, AVATAR & PROFILE EDIT ================= */
+function toggleRecordingUI(isRecording) {
+  document.getElementById("normalComposer").style.display = isRecording ? "none" : "flex";
+  document.getElementById("recBar").classList.toggle("show", isRecording);
+}
+
+async function uploadVoiceNote(blob, ext, contentType) {
+  try {
+    toast("Sending voice note…");
+    const fileName = `voice-${Date.now()}-${myId}.${ext}`;
+    const { error: uploadErr } = await supabaseClient.storage
+      .from("chat-images")
+      .upload(fileName, blob, { contentType });
+
+    if (uploadErr) throw uploadErr;
+
+    const { data: urlData } = supabaseClient.storage.from("chat-images").getPublicUrl(fileName);
+    const { error: insertErr } = await supabaseClient.from("messages").insert([{
+      conversation_id: currentConversationId,
+      sender_id: myId,
+      audio_url: urlData.publicUrl,
+      text: "🎤 Voice note"
+    }]);
+
+    if (insertErr) throw insertErr;
+    toast("Voice note sent");
+  } catch (err) {
+    alert("Voice note failed: " + err.message);
+  }
+}
+
+/* ================= 8. IMAGE UPLOAD, AVATAR & PROFILE EDIT ================= */
 async function uploadChatImage(file, conversation_id) {
   const safeName = file.name.replace(/[^A-Za-z0-9._-]/g, "_");
   const fileName = Date.now() + "-" + safeName;
-
   const { error: uploadErr } = await supabaseClient.storage
     .from("chat-images")
     .upload(fileName, file, { contentType: file.type || "image/jpeg" });
   if (uploadErr) throw uploadErr;
 
-  const { data: urlData } = supabaseClient.storage
-    .from("chat-images")
-    .getPublicUrl(fileName);
-
-  const user = (await supabaseClient.auth.getUser()).data.user;
+  const { data: urlData } = supabaseClient.storage.from("chat-images").getPublicUrl(fileName);
   const { error: insertErr } = await supabaseClient.from("messages").insert([{
-    conversation_id: conversation_id,
-    sender_id: user.id,
-    image_url: urlData.publicUrl,
-    text: "📷 Photo"
+    conversation_id, sender_id: myId, image_url: urlData.publicUrl, text: "📷 Photo"
   }]);
   if (insertErr) throw insertErr;
 }
 
 async function uploadAvatar(file) {
-  const user = (await supabaseClient.auth.getUser()).data.user;
-  const fileName = user.id + ".jpg";
-
+  const fileName = myId + ".jpg";
   const { error: uploadErr } = await supabaseClient.storage
     .from("avatars")
     .upload(fileName, file, { upsert: true, contentType: file.type || "image/jpeg" });
   if (uploadErr) throw uploadErr;
 
-  const { data } = supabaseClient.storage
-    .from("avatars")
-    .getPublicUrl(fileName);
-
-  const { error: updateErr } = await supabaseClient
-    .from("profiles")
-    .update({ avatar_url: data.publicUrl })
-    .eq("id", user.id);
+  const { data } = supabaseClient.storage.from("avatars").getPublicUrl(fileName);
+  const { error: updateErr } = await supabaseClient.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", myId);
   if (updateErr) throw updateErr;
 
-  await loadPeople();
+  await loadProfilesCache();
   toast("Profile photo updated");
 }
 
@@ -1213,17 +1387,9 @@ async function editDisplayName() {
   const current = document.getElementById("profileDisplayName").textContent;
   const next = prompt("Enter your display name:", current);
   if (!next || !next.trim()) return;
-
-  const { error } = await supabaseClient
-    .from("profiles")
-    .update({ display_name: next.trim() })
-    .eq("id", myId);
-
-  if (error) {
-    alert("Could not update name: " + error.message);
-    return;
-  }
-  await loadPeople();
+  const { error } = await supabaseClient.from("profiles").update({ display_name: next.trim() }).eq("id", myId);
+  if (error) { alert("Could not update name: " + error.message); return; }
+  await loadProfilesCache();
   toast("Profile updated");
 }
 
@@ -1231,27 +1397,19 @@ document.getElementById("chatImageInput").addEventListener("change", async (e) =
   const file = e.target.files?.[0];
   e.target.value = "";
   if (!file || !currentConversationId) return;
-  try {
-    toast("Uploading photo…");
-    await uploadChatImage(file, currentConversationId);
-  } catch (err) {
-    alert("Image upload failed: " + err.message);
-  }
+  try { toast("Uploading photo…"); await uploadChatImage(file, currentConversationId); }
+  catch (err) { alert("Image upload failed: " + err.message); }
 });
 
 document.getElementById("avatarInput").addEventListener("change", async (e) => {
   const file = e.target.files?.[0];
   e.target.value = "";
   if (!file) return;
-  try {
-    toast("Updating photo…");
-    await uploadAvatar(file);
-  } catch (err) {
-    alert("Avatar upload failed: " + err.message);
-  }
+  try { toast("Updating photo…"); await uploadAvatar(file); }
+  catch (err) { alert("Avatar upload failed: " + err.message); }
 });
 
-/* ================= 8. REALTIME SYNC + CHROME ALERT ================= */
+/* ================= 9. REALTIME SYNC + CHROME ALERT ================= */
 function listenForRealtimeChanges() {
   supabaseClient.channel("swing-drop-realtime")
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (payload) => {
@@ -1259,6 +1417,7 @@ function listenForRealtimeChanges() {
       if (!msg) return;
 
       if (msg.conversation_id === currentConversationId) {
+        if (msg.sender_id !== myId) setPeerTypingUI(false);
         const box = document.getElementById("messages");
         const empty = box.querySelector(".empty-msg");
         if (empty) empty.remove();
@@ -1266,10 +1425,7 @@ function listenForRealtimeChanges() {
         box.scrollTop = box.scrollHeight;
       }
 
-      if (msg.sender_id && msg.sender_id !== myId) {
-        triggerSwingDropAlert();
-      }
-
+      if (msg.sender_id && msg.sender_id !== myId) triggerSwingDropAlert();
       loadChatsList();
     })
     .on("postgres_changes", { event: "UPDATE", schema: "public", table: "messages" }, (payload) => {
