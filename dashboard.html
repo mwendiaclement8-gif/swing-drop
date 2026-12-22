@@ -683,6 +683,7 @@ let recStream = null;
 let recTimerInterval = null;
 let recSeconds = 0;
 let shouldSendRecording = false;
+let activeAudioMime = "";
 
 /* ================= CHROME / SERVICE WORKER ALERTS ================= */
 function updateNotifBadge() {
@@ -752,7 +753,7 @@ function switchNav(tab) {
 }
 
 function closeChatScreen() {
-  if (mediaRecorder && mediaRecorder.state === "recording") stopVoiceRecording(false);
+  if (mediaRecorder && mediaRecorder.state !== "inactive") stopVoiceRecording(false);
   leaveTypingChannel();
   document.getElementById("chatScreen").classList.remove("open");
   cancelEdit();
@@ -887,7 +888,6 @@ function renderChatsAndSearch(query) {
   const chatsEl = document.getElementById("chatsList");
   chatsEl.innerHTML = "";
 
-  // When NOT searching: show only existing chats
   if (!query) {
     if (recentChats.length === 0) {
       chatsEl.innerHTML = '<div class="empty-msg">No chats yet.<br>Use the search bar above to discover and message someone.</div>';
@@ -897,7 +897,6 @@ function renderChatsAndSearch(query) {
     return;
   }
 
-  // When searching: filter existing chats + discover matching users
   const matchedChats = recentChats.filter((c) => {
     const name = (c.peer.display_name || "").toLowerCase();
     const uname = (c.peer.username || "").toLowerCase();
@@ -1262,43 +1261,86 @@ msgInputEl.addEventListener("keydown", (e) => {
 });
 
 /* ================= 7. VOICE NOTES ================= */
+function pickSupportedAudioMime() {
+  if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
+  const candidates = [
+    "audio/webm;codecs=opus",
+    "audio/webm",
+    "audio/mp4",
+    "audio/ogg;codecs=opus",
+    "audio/aac"
+  ];
+  return candidates.find((t) => MediaRecorder.isTypeSupported(t)) || "";
+}
+
 async function startVoiceRecording() {
-  if (!currentConversationId) return;
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    toast("Voice recording is not supported in this browser");
+  if (!currentConversationId) {
+    alert("Open a conversation first before recording a voice note.");
+    return;
+  }
+  if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+    alert("Microphone recording requires HTTPS (e.g., Netlify, Vercel, or localhost).");
+    return;
+  }
+  if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+    alert("This browser does not support microphone recording.");
+    return;
+  }
+  if (typeof MediaRecorder === "undefined") {
+    alert("MediaRecorder is not supported in this browser.");
     return;
   }
 
   try {
-    recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    toast("Requesting microphone…");
+    recStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true }
+    });
+
     audioChunks = [];
     shouldSendRecording = false;
+    activeAudioMime = pickSupportedAudioMime();
 
-    const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm"
-      : MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "";
-
-    mediaRecorder = mimeType ? new MediaRecorder(recStream, { mimeType }) : new MediaRecorder(recStream);
+    mediaRecorder = activeAudioMime
+      ? new MediaRecorder(recStream, { mimeType: activeAudioMime })
+      : new MediaRecorder(recStream);
 
     mediaRecorder.ondataavailable = (e) => {
       if (e.data && e.data.size > 0) audioChunks.push(e.data);
     };
 
+    mediaRecorder.onerror = (e) => {
+      console.error("MediaRecorder error:", e);
+      alert("Recorder error: " + (e.error?.message || "unknown error"));
+    };
+
     mediaRecorder.onstop = async () => {
-      const tracks = recStream ? recStream.getTracks() : [];
-      tracks.forEach((t) => t.stop());
-      recStream = null;
+      if (recStream) {
+        recStream.getTracks().forEach((t) => t.stop());
+        recStream = null;
+      }
       clearInterval(recTimerInterval);
       toggleRecordingUI(false);
 
-      if (!shouldSendRecording || audioChunks.length === 0) return;
+      if (!shouldSendRecording) return;
 
-      const finalType = mediaRecorder.mimeType || "audio/webm";
-      const ext = finalType.includes("mp4") ? "m4a" : "webm";
+      const finalType = mediaRecorder.mimeType || activeAudioMime || "audio/webm";
       const blob = new Blob(audioChunks, { type: finalType });
+      if (!blob.size) {
+        alert("No audio was captured. Try speaking for at least 1 second.");
+        return;
+      }
+
+      const ext = finalType.includes("mp4") || finalType.includes("aac")
+        ? "m4a"
+        : finalType.includes("ogg")
+          ? "ogg"
+          : "webm";
+
       await uploadVoiceNote(blob, ext, finalType);
     };
 
-    mediaRecorder.start();
+    mediaRecorder.start(250);
     recSeconds = 0;
     document.getElementById("recTimer").textContent = "0:00";
     toggleRecordingUI(true);
@@ -1308,15 +1350,21 @@ async function startVoiceRecording() {
       document.getElementById("recTimer").textContent = formatDuration(recSeconds);
     }, 1000);
   } catch (err) {
-    toast("Microphone permission denied");
+    console.error("getUserMedia failed:", err);
+    alert(`Microphone failed (${err.name || "Error"}): ${err.message || "Check browser/Android mic permissions."}`);
   }
 }
 
 function stopVoiceRecording(sendIt) {
-  shouldSendRecording = sendIt;
-  if (mediaRecorder && mediaRecorder.state === "recording") {
+  shouldSendRecording = Boolean(sendIt);
+  if (mediaRecorder && mediaRecorder.state !== "inactive") {
+    mediaRecorder.requestData?.();
     mediaRecorder.stop();
   } else {
+    if (recStream) {
+      recStream.getTracks().forEach((t) => t.stop());
+      recStream = null;
+    }
     clearInterval(recTimerInterval);
     toggleRecordingUI(false);
   }
@@ -1329,26 +1377,42 @@ function toggleRecordingUI(isRecording) {
 
 async function uploadVoiceNote(blob, ext, contentType) {
   try {
-    toast("Sending voice note…");
-    const fileName = `voice-${Date.now()}-${myId}.${ext}`;
+    toast("Uploading voice note…");
+    const fileName = `${myId}/voice-${Date.now()}.${ext}`;
+
     const { error: uploadErr } = await supabaseClient.storage
       .from("chat-images")
-      .upload(fileName, blob, { contentType });
+      .upload(fileName, blob, { contentType, upsert: false });
 
     if (uploadErr) throw uploadErr;
 
     const { data: urlData } = supabaseClient.storage.from("chat-images").getPublicUrl(fileName);
-    const { error: insertErr } = await supabaseClient.from("messages").insert([{
-      conversation_id: currentConversationId,
-      sender_id: myId,
-      audio_url: urlData.publicUrl,
-      text: "🎤 Voice note"
-    }]);
+
+    const { data: inserted, error: insertErr } = await supabaseClient
+      .from("messages")
+      .insert([{
+        conversation_id: currentConversationId,
+        sender_id: myId,
+        audio_url: urlData.publicUrl,
+        text: "🎤 Voice note"
+      }])
+      .select()
+      .single();
 
     if (insertErr) throw insertErr;
+
+    if (inserted && !document.querySelector(`.msg-wrap[data-msg-id="${inserted.id}"]`)) {
+      const box = document.getElementById("messages");
+      box.querySelector(".empty-msg")?.remove();
+      box.appendChild(createMessageElement(inserted));
+      box.scrollTop = box.scrollHeight;
+    }
+
     toast("Voice note sent");
+    loadChatsList();
   } catch (err) {
-    alert("Voice note failed: " + err.message);
+    console.error("Voice upload failed:", err);
+    alert("Voice note upload/save failed: " + (err.message || err));
   }
 }
 
@@ -1418,11 +1482,13 @@ function listenForRealtimeChanges() {
 
       if (msg.conversation_id === currentConversationId) {
         if (msg.sender_id !== myId) setPeerTypingUI(false);
-        const box = document.getElementById("messages");
-        const empty = box.querySelector(".empty-msg");
-        if (empty) empty.remove();
-        box.appendChild(createMessageElement(msg));
-        box.scrollTop = box.scrollHeight;
+        if (!document.querySelector(`.msg-wrap[data-msg-id="${msg.id}"]`)) {
+          const box = document.getElementById("messages");
+          const empty = box.querySelector(".empty-msg");
+          if (empty) empty.remove();
+          box.appendChild(createMessageElement(msg));
+          box.scrollTop = box.scrollHeight;
+        }
       }
 
       if (msg.sender_id && msg.sender_id !== myId) triggerSwingDropAlert();
